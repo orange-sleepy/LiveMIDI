@@ -444,7 +444,30 @@ public class SongHandler {
             Util.showChatMessage("§6Now playing §3" + currentSong.name);
         }
 
-        if (!Config.getConfig().survivalOnly) { // Regular mode
+        if (Stage.usesNoNbtBuild()) { // No-NBT mode: plain blocks, then clicks to tune each noteblock
+            if (!stage.buildActions.isEmpty()) {
+                incrementBreakAllowance();
+                incrementPlaceAllowance();
+                while (!stage.buildActions.isEmpty()) {
+                    Stage.BuildAction action = stage.buildActions.peekFirst();
+                    if (action.type() == Stage.BuildActionType.PLACE) {
+                        if (!consumePlaceAllowance()) break;
+                        holdPlainBlock(action.block(), buildSlot);
+                        placeBlock(action.pos());
+                    } else {
+                        // Breaking and clicking go at the break speed
+                        if (!consumeBreakAllowance()) break;
+                        if (action.type() == Stage.BuildActionType.BREAK) {
+                            attackBlock(action.pos());
+                        } else if (world.getBlockState(action.pos()).getBlock() == Blocks.NOTE_BLOCK) {
+                            placeBlock(action.pos()); // right click tunes the noteblock one step up
+                        }
+                    }
+                    stage.buildActions.pollFirst();
+                }
+                buildEndDelay = 20;
+            }
+        } else if (!Config.getConfig().survivalOnly) { // Regular mode
             if (!stage.requiredBreaks.isEmpty()) {
                 incrementBreakAllowance();
                 while (consumeBreakAllowance()) {
@@ -485,9 +508,15 @@ public class SongHandler {
         }
     }
     private void setBuildProgressDisplay() {
+        int done = stage.totalMissingNotes - stage.missingNotes.size();
+        int total = stage.totalMissingNotes;
+        if (Stage.usesNoNbtBuild()) {
+            done = stage.totalBuildActions - stage.buildActions.size();
+            total = stage.totalBuildActions;
+        }
         MutableComponent buildText = new TextComponent("")
                 .append(new TextComponent("Building noteblocks | " ).withStyle(ChatFormatting.GOLD))
-                .append(new TextComponent((stage.totalMissingNotes - stage.missingNotes.size()) + "/" + stage.totalMissingNotes).withStyle(ChatFormatting.DARK_AQUA));
+                .append(new TextComponent(done + "/" + total).withStyle(ChatFormatting.DARK_AQUA));
         MutableComponent playlistText = new TextComponent("");
         if (currentPlaylist != null && currentPlaylist.loaded) {
             playlistText = playlistText.append(new TextComponent("Playlist: ").withStyle(ChatFormatting.GOLD))
@@ -969,9 +998,22 @@ public class SongHandler {
         for (Map.Entry<Property<?>, Comparable<?>> pv : bs.getValues().entrySet()) {
             stateMap.put(pv.getKey().getName(), propertyValueName(pv.getKey(), pv.getValue()));
         }
-        net.minecraft.nbt.CompoundTag stateTag = new net.minecraft.nbt.CompoundTag();
-        stateMap.forEach(stateTag::putString);
-        stack.getOrCreateTag().put("BlockStateTag", stateTag);
+        // In no-NBT mode the original blocks come back as plain blocks (default rotation and so on)
+        if (!Config.getConfig().noNbt) {
+            net.minecraft.nbt.CompoundTag stateTag = new net.minecraft.nbt.CompoundTag();
+            stateMap.forEach(stateTag::putString);
+            stack.getOrCreateTag().put("BlockStateTag", stateTag);
+        }
+        inventory.items.set(slot, stack);
+        SongPlayer.MC.gameMode.handleCreativeModeItemAdd(stack, 36 + slot);
+    }
+    /** Holds a block item with no data at all, for servers that refuse items with NBT. */
+    private void holdPlainBlock(Block block, int slot) {
+        Inventory inventory = SongPlayer.MC.player.getInventory();
+        inventory.selected = slot;
+        ((ClientPlayerInteractionManagerAccessor) SongPlayer.MC.gameMode).invokeSyncSelectedSlot();
+        if (inventory.items.get(slot).is(block.asItem())) return; // already holding it
+        ItemStack stack = new ItemStack(block);
         inventory.items.set(slot, stack);
         SongPlayer.MC.gameMode.handleCreativeModeItemAdd(stack, 36 + slot);
     }
@@ -1003,6 +1045,7 @@ public class SongHandler {
         }
     }
     private void recordStageBlocks() {
+        recordBlocks(stage.buildActions.stream().map(Stage.BuildAction::pos).toList());
         recordBlocks(stage.requiredBreaks);
         recordBlocks(stage.missingNotes
                 .stream()

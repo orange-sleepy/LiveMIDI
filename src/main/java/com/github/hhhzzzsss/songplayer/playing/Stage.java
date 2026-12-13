@@ -35,6 +35,14 @@ public class Stage {
 	// Only used in survival-only mode
 	public LinkedList<BlockPos> requiredClicks = new LinkedList<>();
 
+	// Only used in no-NBT mode: the steps to build the stage with plain items, in order
+	public enum BuildActionType { BREAK, PLACE, CLICK }
+	public record BuildAction(BuildActionType type, BlockPos pos, net.minecraft.world.level.block.Block block) {}
+	public LinkedList<BuildAction> buildActions = new LinkedList<>();
+	public int totalBuildActions = 0;
+	// A noteblock spot of the no-NBT stage, with the block under it that sets its instrument
+	private record NoNbtSlot(BlockPos note, BlockPos base, boolean snareOk) {}
+
 	public Stage() {
 		position = MC.player.blockPosition();
 
@@ -57,7 +65,16 @@ public class Stage {
 				look ? MC.player.getYRot() : Float.NaN, look ? MC.player.getXRot() : Float.NaN);
 	}
 
+	public static boolean usesNoNbtBuild() {
+		return Config.getConfig().noNbt && !Config.getConfig().survivalOnly;
+	}
+
 	public void checkBuildStatus(Song song) {
+		if (usesNoNbtBuild()) {
+			checkNoNbtBuildStatus(song);
+			return;
+		}
+		buildActions.clear();
 		noteblockPositions.clear();
 		missingNotes.clear();
 
@@ -285,6 +302,182 @@ public class Stage {
 			}
 			Util.showChatMessage("§c------------------------------");
 		}
+	}
+
+	/**
+	 * No-NBT stage: every noteblock sits on the block that gives its instrument and has air above it.
+	 * Lower floor: instrument blocks at y-2, noteblocks at y-1, air at y+0 (where you stand).
+	 * Upper floor: instrument blocks at y+1, noteblocks at y+2, air at y+3, nothing above your head.
+	 * Snare blocks (sand, gravel) fall, so they only go on the lower floor where a support can be placed under them.
+	 */
+	private List<NoNbtSlot> loadNoNbtSlots() {
+		List<NoNbtSlot> lower = new ArrayList<>();
+		List<NoNbtSlot> upper = new ArrayList<>();
+		for (int dx = -5; dx <= 5; dx++) {
+			for (int dz = -5; dz <= 5; dz++) {
+				if (withinBreakingDist(dx, -1, dz) && withinBreakingDist(dx, -2, dz)) {
+					lower.add(new NoNbtSlot(position.offset(dx, -1, dz), position.offset(dx, -2, dz), withinBreakingDist(dx, -3, dz)));
+				}
+				if ((dx != 0 || dz != 0) && withinBreakingDist(dx, 1, dz) && withinBreakingDist(dx, 2, dz) && withinBreakingDist(dx, 3, dz)) {
+					upper.add(new NoNbtSlot(position.offset(dx, 2, dz), position.offset(dx, 1, dz), false));
+				}
+			}
+		}
+		Comparator<NoNbtSlot> closestFirst = Comparator.comparingInt(slot -> {
+			int dx = slot.note().getX() - position.getX();
+			int dz = slot.note().getZ() - position.getZ();
+			return dx * dx + dz * dz;
+		});
+		lower.sort(closestFirst);
+		upper.sort(closestFirst);
+		List<NoNbtSlot> slots = new ArrayList<>(lower);
+		slots.addAll(upper);
+		return slots;
+	}
+
+	public void checkNoNbtBuildStatus(Song song) {
+		noteblockPositions.clear();
+		missingNotes.clear();
+		requiredBreaks.clear();
+		buildActions.clear();
+		var level = SongPlayer.MC.level;
+
+		int[] usage = new int[500];
+		for (com.github.hhhzzzsss.songplayer.song.Note n : song.notes) usage[n.noteId]++;
+		List<Integer> notes = new ArrayList<>();
+		for (int i = 0; i < 500; i++) {
+			if (song.requiredNotes[i] && NoNbtBlocks.baseFor(i / 25) != null) notes.add(i);
+		}
+
+		List<NoNbtSlot> slots = loadNoNbtSlots();
+		LinkedHashMap<BlockPos, NoNbtSlot> free = new LinkedHashMap<>();
+		for (NoNbtSlot slot : slots) free.put(slot.note(), slot);
+		Map<Integer, NoNbtSlot> assigned = new HashMap<>();
+
+		// 1. Keep the noteblocks that are already right, so checking again doesn't move anything
+		for (NoNbtSlot slot : slots) {
+			int id = NoteBlockNotes.getNoteId(level.getBlockState(slot.note()));
+			if (id >= 0 && id < 500 && song.requiredNotes[id] && !assigned.containsKey(id) && (id / 25 != 2 || slot.snareOk())) {
+				assigned.put(id, slot);
+				free.remove(slot.note());
+			}
+		}
+
+		// 2. Place the other notes, the most played ones first. Snare first, it only fits on some spots.
+		List<Integer> remaining = new ArrayList<>();
+		for (int id : notes) if (!assigned.containsKey(id)) remaining.add(id);
+		remaining.sort(Comparator.<Integer>comparingInt(id -> id / 25 == 2 ? 0 : 1).thenComparingInt(id -> -usage[id]));
+		int culledBlocks = 0;
+		int culledNotes = 0;
+		for (int id : remaining) {
+			int instrument = id / 25;
+			int pitch = id % 25;
+			NoNbtSlot best = null;
+			int bestClicks = Integer.MAX_VALUE;
+			for (NoNbtSlot slot : free.values()) {
+				if (instrument == 2 && !slot.snareOk()) continue;
+				// A noteblock that already has this instrument only needs a few clicks
+				int existing = NoteBlockNotes.getNoteId(level.getBlockState(slot.note()));
+				if (existing >= 0 && existing / 25 == instrument) {
+					int clicks = (pitch - existing % 25 + 25) % 25;
+					if (clicks < bestClicks) {
+						best = slot;
+						bestClicks = clicks;
+					}
+				} else if (best == null) {
+					best = slot; // closest free spot
+				}
+			}
+			if (best == null) {
+				culledBlocks++;
+				culledNotes += usage[id];
+				continue;
+			}
+			assigned.put(id, best);
+			free.remove(best.note());
+		}
+		if (culledBlocks > 0) {
+			String warning = "§cThe no-NBT stage is too small for this song: " + culledBlocks + " noteblocks don't fit, so "
+					+ culledNotes + " notes won't play.";
+			if (!warning.equals(lastStageWarning)) {
+				lastStageWarning = warning;
+				Util.showChatMessage(warning);
+			}
+		}
+
+		// 3. Work out what has to change on each spot
+		List<BuildAction> breaks = new ArrayList<>();
+		List<BuildAction> supports = new ArrayList<>();
+		List<BuildAction> bases = new ArrayList<>();
+		List<BuildAction> noteblocks = new ArrayList<>();
+		List<BuildAction> clicks = new ArrayList<>();
+		Set<BlockPos> toBreak = new HashSet<>();
+		// Room for you to stand
+		toBreak.add(position);
+		toBreak.add(position.above());
+
+		for (Map.Entry<Integer, NoNbtSlot> entry : assigned.entrySet()) {
+			int id = entry.getKey();
+			int instrument = id / 25;
+			int pitch = id % 25;
+			NoNbtSlot slot = entry.getValue();
+			noteblockPositions.put(id, slot.note());
+
+			BlockState noteState = level.getBlockState(slot.note());
+			int current = NoteBlockNotes.getNoteId(noteState);
+			boolean isNoteblock = noteState.is(net.minecraft.world.level.block.Blocks.NOTE_BLOCK);
+			boolean rightInstrument = current >= 0 && current / 25 == instrument;
+
+			if (!rightInstrument) {
+				BlockState baseState = level.getBlockState(slot.base());
+				boolean baseOk = NoNbtBlocks.instrumentId(baseState) == instrument && !baseState.isAir();
+				if (!baseOk) {
+					net.minecraft.world.level.block.Block base = NoNbtBlocks.baseFor(instrument);
+					if (!baseState.isAir() && !baseState.getMaterial().isLiquid()) toBreak.add(slot.base());
+					if (NoNbtBlocks.falls(base)) {
+						BlockState below = level.getBlockState(slot.base().below());
+						if (below.isAir() || below.getMaterial().isLiquid() || below.getMaterial().isReplaceable()) {
+							supports.add(new BuildAction(BuildActionType.PLACE, slot.base().below(), net.minecraft.world.level.block.Blocks.STONE));
+						}
+					}
+					bases.add(new BuildAction(BuildActionType.PLACE, slot.base(), base));
+				} else if (isNoteblock) {
+					// The block under it is right but the noteblock didn't update: place it again
+					toBreak.add(slot.note());
+					isNoteblock = false;
+				}
+			}
+
+			int currentPitch = 0;
+			if (!isNoteblock) {
+				if (!noteState.isAir() && !noteState.getMaterial().isLiquid()) toBreak.add(slot.note());
+				noteblocks.add(new BuildAction(BuildActionType.PLACE, slot.note(), net.minecraft.world.level.block.Blocks.NOTE_BLOCK));
+			} else {
+				currentPitch = noteState.getValue(net.minecraft.world.level.block.NoteBlock.NOTE);
+			}
+			int clickCount = (pitch - currentPitch + 25) % 25;
+			for (int i = 0; i < clickCount; i++) {
+				clicks.add(new BuildAction(BuildActionType.CLICK, slot.note(), null));
+			}
+
+			BlockState above = level.getBlockState(slot.note().above());
+			if (!above.isAir() && !above.getMaterial().isLiquid()) toBreak.add(slot.note().above());
+		}
+
+		for (BlockPos bp : toBreak) {
+			BlockState bs = level.getBlockState(bp);
+			if (!bs.isAir() && !bs.getMaterial().isLiquid()) breaks.add(new BuildAction(BuildActionType.BREAK, bp, null));
+		}
+		// Break from the top down, so nothing falls into the stage
+		breaks.sort(Comparator.comparingInt((BuildAction a) -> -a.pos().getY()));
+
+		buildActions.addAll(breaks);
+		buildActions.addAll(supports);
+		buildActions.addAll(bases);
+		buildActions.addAll(noteblocks);
+		buildActions.addAll(clicks);
+		totalBuildActions = buildActions.size();
+		totalMissingNotes = 0;
 	}
 
 	void loadDefaultBlocks(Collection<BlockPos> noteblockLocations, Collection<BlockPos> breakLocations) {
@@ -551,6 +744,9 @@ public class Stage {
 	}
 
 	public boolean nothingToBuild() {
+		if (usesNoNbtBuild()) {
+			return buildActions.isEmpty();
+		}
 		if (!Config.getConfig().survivalOnly) {
 			return requiredBreaks.isEmpty() && missingNotes.isEmpty();
 		} else {
