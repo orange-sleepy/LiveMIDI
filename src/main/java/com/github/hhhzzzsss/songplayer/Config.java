@@ -24,6 +24,7 @@ public class Config {
     public Stage.StageType stageType = Stage.StageType.DEFAULT;
     public boolean swing = false;
     public boolean rotate = false;
+    public boolean headMovement = true;   // false: the server never sees you turn your head while a song plays
     public int velocityThreshold = 0;
     public int maxSimultaneousNotes = 247; // 0 disables the limit
     // Song rendering
