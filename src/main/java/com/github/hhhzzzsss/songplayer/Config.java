@@ -40,6 +40,7 @@ public class Config {
     public double placeSpeed = 20.0;
     public boolean autoCleanup = false;
     public boolean survivalOnly = false;
+    public boolean noNbt = false;          // build the stage with plain items (no NBT) and tune noteblocks by clicking
     public boolean flightNoclip = false;
 
     public static Config getConfig() {
