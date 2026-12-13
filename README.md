@@ -15,30 +15,46 @@ LiveMIDI is a client-side Fabric mod for Minecraft. Plug in a MIDI keyboard or s
 
 ## Versions
 
-- [26.3](https://github.com/orange-sleepy/LiveMIDI/tree/26.3) (2.0.0)
-- [1.21.10](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.10) (1.0.0)
+| Minecraft | LiveMIDI | Download | Source |
+|---|---|---|---|
+| 26.3 | 2.0.0 | [livemidi-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/26.3) | [26.3 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.3) |
+| 1.21.10 | 1.0.0 | [livemidi-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/1.21.10) | [1.21.10 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.10) |
 
-## Requirements & Installation
+Version 2.0.0 also plays songs and adds all the sound quality features. Version 1.0.0 only plays live MIDI input.
 
-See the README in the branch corresponding to your Minecraft version.
+## Installation
 
-## Building from Source
+1. Install [Fabric Loader](https://fabricmc.net/use/) for your Minecraft version.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and LiveMIDI (from the table above or [Modrinth](https://modrinth.com/mod/livemidi)) and put them in your `mods` folder.
+3. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) to change the settings from a menu.
+
+## Quick start (26.3)
+
+1. Plug in your MIDI keyboard or synth.
+2. Stand in an open area and type `$liveMidi` in the chat. LiveMIDI builds the noteblocks around you, then you can play.
+3. `$liveMidi violin` switches instrument, `$stop` stops.
+
+To play songs, put `.mid` or `.nbs` files in the `songs` folder of your Minecraft directory and use `$play <song name>`. `$help` lists every command. Each version's branch has the full documentation.
+
+## Building from source
+
+Each Minecraft version has its own branch:
 
 ```bash
-git clone https://github.com/orange-sleepy/LiveMIDI.git
+git clone -b 26.3 https://github.com/orange-sleepy/LiveMIDI.git
 cd LiveMIDI
 ./gradlew build
 ```
 
-The compiled JAR will be in `build/libs/`.
+The jar is in `build/libs/`. Version 26.3 needs a Java 25 JDK.
 
 ## Credits
 
-- **Orangeness** — Creator & Maintainer
-- **Harry Zhou** ([hhhzzzsss](https://github.com/hhhzzzsss)) — Original [SongPlayer](https://github.com/hhhzzzsss/SongPlayer) project, which this mod is based on
+- **Orangeness**: creator and maintainer
+- **Harry Zhou** ([hhhzzzsss](https://github.com/hhhzzzsss)) and the contributors of [SongPlayer](https://github.com/hhhzzzsss/SongPlayer): the original mod LiveMIDI is based on
+- **[AidenRTRRgfdm](https://github.com/AidenRTRRgfdm/SongPlayer)** and **[jbm11208](https://github.com/jbm11208/SongPlayer)**: fixes and features from their SongPlayer forks, used in 26.3
+- **Sk8kman and Lizard16**: the spherical stage design
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
-
-LiveMIDI is based on SongPlayer by Harry Zhou, also licensed under MIT.
+LiveMIDI is licensed under the [MIT License](https://github.com/orange-sleepy/LiveMIDI/blob/26.3/LICENSE). It is based on SongPlayer by Harry Zhou, also under MIT.
