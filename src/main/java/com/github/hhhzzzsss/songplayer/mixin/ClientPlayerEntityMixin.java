@@ -9,14 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LocalPlayer.class)
 public class ClientPlayerEntityMixin {
-    // Vanilla and Fabric read Abilities.mayfly, NeoForge calls its own mayFly() method instead: one of the two applies
+    // Vanilla and Fabric read Abilities.mayfly. NeoForge calls mayFly() instead, see ForgePlayerMixin
     @ModifyExpressionValue(method = "aiStep()V", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Abilities;mayfly:Z", opcode = Opcodes.GETFIELD), require = 0)
     private boolean getAllowFlying(boolean allowFlying) {
-        return allowFlyingWhilePlaying(allowFlying);
-    }
-
-    @ModifyExpressionValue(method = "aiStep()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;mayFly()Z"), require = 0)
-    private boolean getAllowFlyingNeoForge(boolean allowFlying) {
         return allowFlyingWhilePlaying(allowFlying);
     }
 

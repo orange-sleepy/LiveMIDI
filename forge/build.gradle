@@ -1,0 +1,106 @@
+// Forge build for 1.20.1 (the jar also works on NeoForge 1.20.1, which is a fork of this Forge).
+// All the code in ../src/main is shared with the Fabric build, only the entry point and mods.toml are specific to Forge.
+plugins {
+	id 'java-library'
+	id 'net.neoforged.moddev.legacyforge' version "${moddev_version}"
+	id 'com.modrinth.minotaur' version '2.10.0'
+}
+
+def rootProps = new Properties()
+file('../gradle.properties').withInputStream { rootProps.load(it) }
+def modVersion = rootProps.getProperty('mod_version').trim()
+def minecraftVersion = rootProps.getProperty('minecraft_version').trim()
+def javaVersion = Integer.parseInt(rootProps.getProperty('java_version', '17').trim())
+
+version = "${modVersion}+${minecraftVersion}"
+group = rootProps.getProperty('maven_group').trim()
+base {
+	archivesName = 'livemidi-forge'
+}
+
+java {
+	sourceCompatibility = JavaVersion.toVersion(javaVersion)
+	targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+repositories {
+	maven { url = 'https://maven.minecraftforge.net' }
+}
+
+sourceSets {
+	main {
+		java {
+			srcDir '../src/main/java'
+		}
+		resources {
+			srcDir '../src/main/resources'
+			exclude 'fabric.mod.json'
+		}
+	}
+}
+
+legacyForge {
+	version = project.forge_version
+	runs {
+		client {
+			client()
+		}
+	}
+	mods {
+		livemidi {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+// Forge runs with obfuscated (SRG) names, so the mixins need a refmap
+mixin {
+	add sourceSets.main, 'livemidi.refmap.json'
+	config 'songplayer.mixins.json'
+	config 'livemidi-forge.mixins.json'
+}
+
+dependencies {
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+	compileOnly annotationProcessor('io.github.llamalad7:mixinextras-common:0.4.1')
+	implementation jarJar('io.github.llamalad7:mixinextras-forge:0.4.1')
+}
+
+processResources {
+	def props = [version: modVersion, minecraft_range: project.minecraft_range]
+	inputs.properties props
+	filesMatching('META-INF/mods.toml') {
+		expand props
+	}
+	// Point both mixin configs at the refmap
+	filesMatching(['songplayer.mixins.json', 'livemidi-forge.mixins.json']) {
+		filter { line -> line.replace('"package":', '"refmap": "livemidi.refmap.json",\n  "package":') }
+	}
+}
+
+jar {
+	manifest.attributes('MixinConfigs': 'songplayer.mixins.json,livemidi-forge.mixins.json')
+	from('../LICENSE') {
+		rename { "${it}_livemidi" }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = javaVersion
+}
+
+// Upload to Modrinth: ./gradlew -p forge modrinth (token: see ../build.gradle)
+def mcVersions = rootProps.getProperty('modrinth_game_versions').split(',').collect { it.trim() }
+modrinth {
+	token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinth_token')
+	projectId = 'livemidi'
+	versionNumber = "${modVersion}-forge-${mcVersions[0]}"
+	versionName = "LiveMIDI ${modVersion}-forge-${mcVersions[0]}"
+	versionType = 'release'
+	uploadFile = tasks.named('reobfJar').map { it.archiveFile.get() }.getOrElse(tasks.jar)
+	gameVersions = mcVersions
+	loaders = ['forge', 'neoforge']
+	changelog = file('../CHANGELOG.md').text
+	debugMode = project.hasProperty('modrinth_dry_run')
+}

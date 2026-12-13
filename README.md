@@ -2,7 +2,7 @@
 
 **Play your MIDI keyboard live in Minecraft with noteblocks, and play MIDI and NoteBlockStudio songs.**
 
-LiveMIDI is a client-side mod for Fabric and NeoForge, for Minecraft 1.21.1. Plug in a MIDI keyboard or synth and everything you play comes out of noteblocks in game, so other players hear it too. It also plays MIDI and NBS files from your `songs` folder, with a lot of work put into making them sound good.
+LiveMIDI is a client-side mod for Fabric and Forge, for Minecraft 1.20.1 (the Forge jar also works on NeoForge 1.20.1). Plug in a MIDI keyboard or synth and everything you play comes out of noteblocks in game, so other players hear it too. It also plays MIDI and NBS files from your `songs` folder, with a lot of work put into making them sound good.
 
 ## Playing live
 
@@ -40,25 +40,25 @@ Put `.mid` or `.nbs` files in the `songs` folder of your Minecraft directory and
 
 ## Settings
 
-`$settings` lists every setting, and you can click one to change it. There is also a settings screen: in [Mod Menu](https://modrinth.com/mod/modmenu) on Fabric, and with the Config button of the mod list on NeoForge.
+`$settings` lists every setting, and you can click one to change it. There is also a settings screen: in [Mod Menu](https://modrinth.com/mod/modmenu) on Fabric, and with the Config button of the mod list on Forge.
 
 For servers with strict anti-cheats, `$settings packetLimit <n>` limits the packets sent per second.
 
 ## Installing
 
 - **Fabric**: needs [Fabric Loader](https://fabricmc.net/) and [Fabric API](https://modrinth.com/mod/fabric-api). Mod Menu is optional.
-- **NeoForge**: needs [NeoForge](https://neoforged.net/), nothing else.
+- **Forge** (or NeoForge 1.20.1): needs [Forge](https://files.minecraftforge.net/), nothing else.
 
-To build it yourself, you need a Java 21 JDK (the NeoForge build downloads it by itself if needed):
+To build it yourself, you need a Java 17 JDK (the Forge build downloads it by itself if needed):
 
 ```bash
-git clone -b 1.21.1 https://github.com/orange-sleepy/LiveMIDI.git
+git clone -b 1.20.1 https://github.com/orange-sleepy/LiveMIDI.git
 cd LiveMIDI
 ./gradlew build               # Fabric jar in build/libs/
-./gradlew -p neoforge build   # NeoForge jar in neoforge/build/libs/
+./gradlew -p forge build      # Forge jar in forge/build/libs/
 ```
 
-All the code is in `src/main` and shared by both loaders. Only the entry points are separate: `src/fabric` for Fabric and `neoforge/src` for NeoForge.
+All the code is in `src/main` and shared by both loaders. Only the entry points are separate: `src/fabric` for Fabric and `forge/src` for Forge.
 
 ## Credits
 

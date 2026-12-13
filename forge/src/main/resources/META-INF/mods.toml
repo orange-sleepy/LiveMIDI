@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[1,)"
+loaderVersion = "[47,)"
 license = "MIT"
 issueTrackerURL = "https://github.com/orange-sleepy/LiveMIDI/issues"
 
@@ -12,12 +12,19 @@ logoFile = "assets/livemidi/icon.png"
 authors = "Orangeness"
 credits = "Harry Zhou (hhhzzzsss) - original SongPlayer, AidenRTRRgfdm - 26.3 movement fixes, jbm11208 - copper trumpet instruments"
 description = '''Play your MIDI keyboard live in Minecraft with noteblocks, and play MIDI and NoteBlockStudio songs.'''
+# Client-side only: servers don't need it
+displayTest = "IGNORE_ALL_VERSION"
 
-[[mixins]]
-config = "songplayer.mixins.json"
+[[dependencies.livemidi]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "CLIENT"
 
 [[dependencies.livemidi]]
 modId = "minecraft"
-type = "required"
+mandatory = true
 versionRange = "${minecraft_range}"
+ordering = "NONE"
 side = "CLIENT"

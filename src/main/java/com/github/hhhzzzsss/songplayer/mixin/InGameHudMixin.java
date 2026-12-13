@@ -14,14 +14,9 @@ public class InGameHudMixin {
     @Shadow
     private int toolHighlightTimer;
 
-    @Inject(at = @At("TAIL"), method = "renderSelectedItemName(Lnet/minecraft/client/gui/GuiGraphics;)V", require = 0)
+    @Inject(at = @At("TAIL"), method = "renderSelectedItemName(Lnet/minecraft/client/gui/GuiGraphics;)V")
     private void onRenderHeldItemTooltip(GuiGraphics context, CallbackInfo ci) {
         ProgressDisplay.getInstance().onRenderHUD(context, toolHighlightTimer);
     }
 
-    // NeoForge draws the item name through an overload with a Y offset instead
-    @Inject(at = @At("TAIL"), method = "renderSelectedItemName(Lnet/minecraft/client/gui/GuiGraphics;I)V", require = 0)
-    private void onRenderHeldItemTooltipNeoForge(GuiGraphics context, int yShift, CallbackInfo ci) {
-        ProgressDisplay.getInstance().onRenderHUD(context, toolHighlightTimer);
-    }
 }
