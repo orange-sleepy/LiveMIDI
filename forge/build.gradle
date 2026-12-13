@@ -1,4 +1,4 @@
-// Forge build for 1.20.1 (the jar also works on NeoForge 1.20.1, which is a fork of this Forge).
+// Forge build.
 // All the code in ../src/main is shared with the Fabric build, only the entry point and mods.toml are specific to Forge.
 plugins {
 	id 'java-library'
@@ -99,7 +99,7 @@ modrinth {
 	versionType = 'release'
 	uploadFile = tasks.named('reobfJar').map { it.archiveFile.get() }.getOrElse(tasks.jar)
 	gameVersions = mcVersions
-	loaders = ['forge', 'neoforge']
+	loaders = ['forge']
 	changelog = file('../CHANGELOG.md').text
 	debugMode = project.hasProperty('modrinth_dry_run')
 }
