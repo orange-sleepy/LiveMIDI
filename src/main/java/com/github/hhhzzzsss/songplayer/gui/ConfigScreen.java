@@ -61,7 +61,7 @@ public class ConfigScreen extends Screen {
         CycleButton<Stage.StageType> stageType = CycleButton.builder((Stage.StageType t) -> Component.literal(t.name().toLowerCase()))
                 .withValues(Stage.StageType.values())
                 .withInitialValue(c.stageType)
-                .create(Component.literal("Stage"), (button, value) -> c.stageType = value);
+                .create(0, 0, COLUMN_WIDTH, 20, Component.literal("Stage"), (button, value) -> c.stageType = value);
         place(stageType, left, y, "Shape of the noteblock stage. Wide and spherical hold more noteblocks");
         toggle(right, y, "Auto cleanup", c.autoCleanup, v -> c.autoCleanup = v,
                 "Puts the original blocks back after a song");
@@ -86,7 +86,7 @@ public class ConfigScreen extends Screen {
     }
 
     private void toggle(int x, int y, String name, boolean value, Consumer<Boolean> setter, String tooltip) {
-        CycleButton<Boolean> button = CycleButton.onOffBuilder(value).create(Component.literal(name), (b, v) -> setter.accept(v));
+        CycleButton<Boolean> button = CycleButton.onOffBuilder(value).create(0, 0, COLUMN_WIDTH, 20, Component.literal(name), (b, v) -> setter.accept(v));
         place(button, x, y, tooltip);
     }
 

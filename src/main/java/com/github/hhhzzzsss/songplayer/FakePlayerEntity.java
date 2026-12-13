@@ -44,7 +44,7 @@ public class FakePlayerEntity extends RemotePlayer {
 		
 		// Since 26.x entity ids are no longer auto-assigned; use a negative id so it never collides with server entities
 		setId(allocateClientEntityId(world));
-		world.addEntity(this);
+		world.addPlayer(getId(), this);
 	}
 	
 	private static int allocateClientEntityId(ClientLevel world) {
@@ -75,7 +75,7 @@ public class FakePlayerEntity extends RemotePlayer {
 
 	private static GameProfile makeFakeProfile() {
 		GameProfile profile = new GameProfile(FAKE_PLAYER_UUID, SongPlayer.MC.player.getGameProfile().getName());
-		profile.getProperties().putAll(SongPlayer.MC.getGameProfile().getProperties());
+		profile.getProperties().putAll(SongPlayer.MC.getProfileProperties());
 		PlayerInfo playerListEntry = new PlayerInfo(SongPlayer.MC.player.getGameProfile(), false);
 		((ClientPlayNetworkHandlerAccessor)SongPlayer.MC.getConnection()).getPlayerListEntries().put(FAKE_PLAYER_UUID, playerListEntry);
 		return profile;

@@ -5,7 +5,7 @@ import com.github.hhhzzzsss.songplayer.SongPlayer;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
 import com.github.hhhzzzsss.songplayer.playing.Stage;
 import com.github.hhhzzzsss.songplayer.playing.StageMovementPackets;
-import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
@@ -17,13 +17,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ClientCommonPacketListenerImpl.class)
+// Before 1.20.2 send() is on ClientPacketListener (ClientCommonPacketListenerImpl came later)
+@Mixin(ClientPacketListener.class)
 public class ClientCommonNetworkHandlerMixin {
-    @Shadow
-    protected Connection connection;
-
     @Inject(at = @At("HEAD"), method = "send(Lnet/minecraft/network/protocol/Packet;)V", cancellable = true)
     private void onSendPacket(Packet<?> packet, CallbackInfo ci) {
+        Connection connection = ((ClientPacketListener) (Object) this).getConnection();
         SongHandler songHandler = SongHandler.getInstance();
         Stage lastStage = songHandler.lastStage;
 

@@ -1,8 +1,6 @@
 package com.github.hhhzzzsss.songplayer.item;
 
 import com.github.hhhzzzsss.songplayer.Util;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -24,7 +22,7 @@ public class SongItemUtils {
         songItemTag.putString(SONG_DATA_KEY, Base64.getEncoder().encodeToString(songData));
         songItemTag.putString(FILE_NAME_KEY, filename);
         songItemTag.putString(DISPLAY_NAME_KEY, displayName);
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, nbt -> nbt.put(SONG_ITEM_KEY, songItemTag));
+        stack.addTagElement(SONG_ITEM_KEY, songItemTag);
         addSongItemDisplay(stack);
         return stack;
     }
@@ -47,14 +45,12 @@ public class SongItemUtils {
     }
 
     public static void updateSongItemTag(ItemStack stack, Consumer<CompoundTag> nbtSetter) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, (itemNbt) -> {
-            if (itemNbt.contains(SONG_ITEM_KEY, Tag.TAG_COMPOUND)) nbtSetter.accept(itemNbt.getCompound(SONG_ITEM_KEY));
-        });
+        CompoundTag songItemTag = stack.getTagElement(SONG_ITEM_KEY);
+        if (songItemTag != null) nbtSetter.accept(songItemTag);
     }
 
     public static Optional<CompoundTag> getSongItemTag(ItemStack stack) {
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return tag.contains(SONG_ITEM_KEY, Tag.TAG_COMPOUND) ? Optional.of(tag.getCompound(SONG_ITEM_KEY)) : Optional.empty();
+        return Optional.ofNullable(stack.getTagElement(SONG_ITEM_KEY));
     }
 
     /** The string stored under a key, if there is one. */

@@ -9,8 +9,6 @@ import com.github.hhhzzzsss.songplayer.song.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -810,7 +808,7 @@ public class SongHandler {
                 })
                 .collect(Collectors.toCollection(LinkedList::new));
 
-        cleanupPlaceList = cleanupPlaceList.reversed();
+        java.util.Collections.reverse(cleanupPlaceList);
         cleanupTotalBlocksToPlace = cleanupPlaceList.size();
 
         boolean noNecessaryBreaks = cleanupBreakList.stream().allMatch(
@@ -953,10 +951,10 @@ public class SongHandler {
         int instrument = id/25;
         int note = id%25;
         ItemStack noteblockStack = Items.NOTE_BLOCK.getDefaultInstance();
-        noteblockStack.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(Map.of(
-                "instrument", instrumentNames[instrument],
-                "note", Integer.toString(note)
-        )));
+        net.minecraft.nbt.CompoundTag noteState = new net.minecraft.nbt.CompoundTag();
+        noteState.putString("instrument", instrumentNames[instrument]);
+        noteState.putString("note", Integer.toString(note));
+        noteblockStack.getOrCreateTag().put("BlockStateTag", noteState);
         inventory.items.set(slot, noteblockStack);
         SongPlayer.MC.gameMode.handleCreativeModeItemAdd(noteblockStack, 36 + slot);
     }
@@ -969,7 +967,9 @@ public class SongHandler {
         for (Map.Entry<Property<?>, Comparable<?>> pv : bs.getValues().entrySet()) {
             stateMap.put(pv.getKey().getName(), propertyValueName(pv.getKey(), pv.getValue()));
         }
-        stack.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(stateMap));
+        net.minecraft.nbt.CompoundTag stateTag = new net.minecraft.nbt.CompoundTag();
+        stateMap.forEach(stateTag::putString);
+        stack.getOrCreateTag().put("BlockStateTag", stateTag);
         inventory.items.set(slot, stack);
         SongPlayer.MC.gameMode.handleCreativeModeItemAdd(stack, 36 + slot);
     }

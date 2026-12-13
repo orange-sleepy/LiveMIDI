@@ -4,8 +4,6 @@ import com.github.hhhzzzsss.songplayer.SongPlayer;
 import com.github.hhhzzzsss.songplayer.Util;
 import com.github.hhhzzzsss.songplayer.conversion.SPConverter;
 import com.github.hhhzzzsss.songplayer.song.SongLoaderThread;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.network.chat.Component;
@@ -44,7 +42,7 @@ public class SongItemCreatorThread extends SongLoaderThread {
             if (stack.isEmpty()) {
                 newStack = Items.PAPER.getDefaultInstance();
                 // When going from 1.21.3 -> 1.21.4, datafixer changes the custom model data to a float array with one element
-                newStack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(751642938));
+                newStack.getOrCreateTag().putInt("CustomModelData", 751642938);
             }
             else {
                 newStack = stack.copy();

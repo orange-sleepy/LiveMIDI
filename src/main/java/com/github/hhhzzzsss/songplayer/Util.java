@@ -5,11 +5,9 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelResource;
@@ -269,17 +267,21 @@ public class Util {
     // Component
 
     public static MutableComponent getStyledText(String str, Style style) {
-        MutableComponent text = MutableComponent.create(PlainTextContents.create(str));
+        MutableComponent text = MutableComponent.create(new LiteralContents(str));
         text.setStyle(style);
         return text;
     }
 
     public static void setItemName(ItemStack stack, Component text) {
-        stack.set(DataComponents.CUSTOM_NAME, text);
+        stack.setHoverName(text);
     }
 
     public static void setItemLore(ItemStack stack, Component... loreLines) {
-        stack.set(DataComponents.LORE, new ItemLore(List.of(loreLines)));
+        net.minecraft.nbt.ListTag lore = new net.minecraft.nbt.ListTag();
+        for (Component line : loreLines) {
+            lore.add(net.minecraft.nbt.StringTag.valueOf(Component.Serializer.toJson(line)));
+        }
+        stack.getOrCreateTagElement("display").put("Lore", lore);
     }
 
     public static MutableComponent joinTexts(MutableComponent base, Component... children) {
