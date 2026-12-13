@@ -31,7 +31,9 @@ public class ClientCommonNetworkHandlerMixin {
         if (!songHandler.isIdle() && packet instanceof ServerboundMovePlayerPacket) {
             if (StageMovementPackets.isHandlingServerPositionCorrection(connection)) return;
             if (lastStage != null) {
-                if (!Config.getConfig().rotate) { // Only copy player rotation if rotate is not enabled
+                // Only copy player rotation if rotate is not enabled, and if the player allows head movement.
+                // Without head movement nothing is sent here: the server keeps the stage position and the last look.
+                if (!Config.getConfig().rotate && Config.getConfig().headMovement) {
                     StageMovementPackets.sendStageMovement(connection, lastStage.position,
                             SongPlayer.MC.player.getYRot(), SongPlayer.MC.player.getXRot());
                     if (songHandler.fakePlayer != null) {

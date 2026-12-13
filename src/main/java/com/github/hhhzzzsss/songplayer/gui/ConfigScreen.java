@@ -20,7 +20,7 @@ import java.util.function.IntConsumer;
 /** The settings screen, opened from Mod Menu. */
 public class ConfigScreen extends Screen {
     private static final int COLUMN_WIDTH = 150;
-    private static final int ROW_HEIGHT = 24;
+    private static final int ROW_HEIGHT = 22; // fits the screen at GUI scale 4 on 1080p (270 pixels high)
 
     private final Screen parent;
     private final List<Label> labels = new ArrayList<>();
@@ -56,7 +56,7 @@ public class ConfigScreen extends Screen {
         number(right, y, "Min velocity", c.velocityThreshold, 0, 100, v -> c.velocityThreshold = v,
                 "Notes quieter than this (0-100) are not played");
 
-        y += ROW_HEIGHT + 16;
+        y += ROW_HEIGHT + 14;
         labels.add(new Label("§6Playing", left, y - 12));
         CycleButton<Stage.StageType> stageType = CycleButton.builder((Stage.StageType t) -> Component.literal(t.name().toLowerCase()), c.stageType)
                 .withValues(Stage.StageType.values())
@@ -72,8 +72,11 @@ public class ConfigScreen extends Screen {
                 "Shows a copy of you standing on the stage while you move around");
         toggle(right, y, "Flight noclip", c.flightNoclip, v -> c.flightNoclip = v,
                 "Lets you fly through blocks while a song plays");
+        y += ROW_HEIGHT;
+        toggle(left, y, "Head movement", c.headMovement, v -> c.headMovement = v,
+                "Off: the server never sees you turn your head while a song plays, only the stage position is sent");
 
-        y += ROW_HEIGHT + 16;
+        y += ROW_HEIGHT + 14;
         labels.add(new Label("§6Servers", left, y - 12));
         number(left, y, "Packets / second", c.maxPacketsPerSecond, 0, 100000, v -> c.maxPacketsPerSecond = v,
                 "Cautious mode for strict anti-cheats: each note costs about 2 packets, notes over the limit are skipped. 0 = no limit");
