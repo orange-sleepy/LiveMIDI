@@ -26,6 +26,8 @@ LiveMIDI is a client-side mod for Fabric, NeoForge and Forge. Plug in a MIDI key
 | 1.21.10 | 2.0.2 | [livemidi-fabric-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.10) | [livemidi-neoforge-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.10) | [1.21.10 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.10) |
 | 1.21.1 | 2.0.2 | [livemidi-fabric-1.21.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.1) | [livemidi-neoforge-1.21.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.1) | [1.21.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.1) |
 | 1.20.1 | 2.0.2 | [livemidi-fabric-1.20.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.20.1) | [livemidi-forge-1.20.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.20.1) | [1.20.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.20.1) |
+| 1.19.2 | 2.0.2 | [livemidi-fabric-1.19.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.19.2) | [livemidi-forge-1.19.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.19.2) | [1.19.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.19.2) |
+| 1.18.2 | 2.0.2 | [livemidi-fabric-1.18.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.18.2) | [livemidi-forge-1.18.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.18.2) | [1.18.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.18.2) |
 | 1.21.10 | 1.0.0 | [livemidi-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/1.21.10) | | [1.0.0 source](https://github.com/orange-sleepy/LiveMIDI/tree/928a081) |
 
 Version 2.0 also plays songs and adds all the sound quality features. Version 1.0.0 only plays live MIDI input.
@@ -36,7 +38,7 @@ Version 2.0 also plays songs and adds all the sound quality features. Version 1.
 
 **NeoForge**: install [NeoForge](https://neoforged.net/), then put `livemidi-neoforge-<version>.jar` in your `mods` folder. The settings are behind the Config button of the mod list.
 
-**Forge** (1.20.1): install [Forge](https://files.minecraftforge.net/), then put `livemidi-forge-1.20.1.jar` in your `mods` folder. This jar also works on NeoForge 1.20.1.
+**Forge** (1.20.1, 1.19.2, 1.18.2): install [Forge](https://files.minecraftforge.net/), then put the `livemidi-forge` jar for your version in your `mods` folder. The 1.20.1 jar also works on NeoForge 1.20.1.
 
 You can also get LiveMIDI on [Modrinth](https://modrinth.com/mod/livemidi).
 
@@ -59,7 +61,7 @@ cd LiveMIDI
 ./gradlew -p neoforge build   # NeoForge jar in neoforge/build/libs/
 ```
 
-Versions 26.x need a Java 25 JDK, 1.21.x need Java 21 and 1.20.1 needs Java 17. On 1.20.1 the second build is `./gradlew -p forge build`.
+Versions 26.x need a Java 25 JDK, 1.21.x need Java 21 and 1.20.1, 1.19.2 and 1.18.2 need Java 17. On those three the second build is `./gradlew -p forge build`.
 
 ## Credits
 
