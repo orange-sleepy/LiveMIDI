@@ -106,7 +106,7 @@ public class ClientPlayNetworkHandlerMixin {
 
 	@Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;lerpMotion(Lnet/minecraft/world/phys/Vec3;)V"), method = "handleSetEntityMotion", cancellable = true)
 	public void onOnEntityVelocityUpdate(ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
-		if (!SongHandler.getInstance().isIdle() && packet.id() == SongPlayer.MC.player.getId()) {
+		if (!SongHandler.getInstance().isIdle() && packet.getId() == SongPlayer.MC.player.getId()) {
 			ci.cancel();
 		}
 	}

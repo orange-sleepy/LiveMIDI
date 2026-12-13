@@ -305,11 +305,11 @@ public class Util {
 
     // Chat
     public static void showChatMessage(String message) {
-        MC.player.sendSystemMessage(Component.literal(message));
+        MC.player.displayClientMessage(Component.literal(message), false);
     }
 
     public static void showChatMessage(Component text) {
-        MC.player.sendSystemMessage(text);
+        MC.player.displayClientMessage(text, false);
     }
 
     public static void sendChatMessage(String message) {

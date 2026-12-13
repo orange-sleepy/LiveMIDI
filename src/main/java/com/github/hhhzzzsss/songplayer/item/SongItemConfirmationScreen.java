@@ -3,7 +3,7 @@ package com.github.hhhzzzsss.songplayer.item;
 import com.github.hhhzzzsss.songplayer.Util;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
 import net.minecraft.client.gui.components.MultiLineLabel;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.world.item.ItemStack;
@@ -50,10 +50,10 @@ public class SongItemConfirmationScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
 
-        context.centeredText(this.font, this.title, this.width / 2, 40, 0xFFFFFF);
+        context.drawCenteredString(this.font, this.title, this.width / 2, 40, 0xFFFFFF);
 
         if (!loaderThread.isAlive()) {
             if (loaderThread.exception != null) {

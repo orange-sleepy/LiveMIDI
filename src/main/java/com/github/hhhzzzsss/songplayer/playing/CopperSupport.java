@@ -7,8 +7,7 @@ import com.github.hhhzzzsss.songplayer.song.Song;
 import java.util.Arrays;
 
 /**
- * The copper trumpet noteblock instruments only exist since Minecraft 26.1 (protocol 775). When connected to an older
- * server (through ViaFabricPlus for instance) they are not available, so they must not be used.
+ * The copper trumpet noteblock instruments only exist since Minecraft 26.1, so on this version they are never used.
  */
 public final class CopperSupport {
     public static final int FIRST_PROTOCOL_WITH_COPPER = 775;
@@ -28,16 +27,8 @@ public final class CopperSupport {
     }
 
     private static boolean computeSupported() {
-        try {
-            var mc = SongPlayer.MC;
-            if (mc.hasSingleplayerServer()) return true;
-            int protocol = getServerProtocol();
-            if (protocol <= 0) return true; // unknown: assume supported
-            if ((protocol & SNAPSHOT_FLAG) != 0) return true; // snapshot protocols can't be compared, assume recent
-            return protocol >= FIRST_PROTOCOL_WITH_COPPER;
-        } catch (Throwable t) {
-            return true;
-        }
+        // This Minecraft version has no copper trumpet sounds: they are always replaced.
+        return false;
     }
 
     /** The protocol version of the server we are connected to, or -1 if unknown. */

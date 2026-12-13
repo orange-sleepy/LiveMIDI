@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ClientLevel.class)
 public class ClientLevelBreakEffectsMixin {
-    @Inject(at = @At("HEAD"), method = "addBreakingBlockEffects(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Z)V", cancellable = true)
-    private void songplayer$skipHitEffects(BlockPos pos, Direction direction, boolean playSound, CallbackInfo ci) {
+    @Inject(at = @At("HEAD"), method = "addBreakingBlockEffect(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)V", cancellable = true)
+    private void songplayer$skipHitEffects(BlockPos pos, Direction direction, CallbackInfo ci) {
         if (!SongHandler.getInstance().isIdle()) {
             ci.cancel();
         }

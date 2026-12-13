@@ -2,7 +2,7 @@ package com.github.hhhzzzsss.songplayer.gui;
 
 import com.github.hhhzzzsss.songplayer.Config;
 import com.github.hhhzzzsss.songplayer.playing.Stage;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -121,11 +121,11 @@ public class ConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
-        context.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+        context.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
         for (Label label : labels) {
-            context.text(font, label.text(), label.x(), label.y(), 0xFFFFFFFF);
+            context.drawString(font, label.text(), label.x(), label.y(), 0xFFFFFFFF);
         }
     }
 

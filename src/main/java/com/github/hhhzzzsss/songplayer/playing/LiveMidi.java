@@ -110,6 +110,7 @@ public final class LiveMidi {
         if (list == null) return "";
         StringBuilder sb = new StringBuilder();
         for (com.github.hhhzzzsss.songplayer.song.Instrument i : list) {
+            if (i.instrumentId >= 16 && !CopperSupport.isSupported()) continue;
             if (sb.length() > 0) sb.append(", ");
             sb.append(i.name().toLowerCase(Locale.ROOT));
         }

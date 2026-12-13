@@ -335,7 +335,7 @@ public class SongHandler {
         if (!CopperSupport.isSupported()) {
             int changed = CopperSupport.removeCopperNotes(song);
             if (changed > 0) {
-                Util.showChatMessage("§7This server is older than 26.1: replaced " + changed + " copper trumpet notes");
+                Util.showChatMessage("§7No copper trumpets before Minecraft 26.1: replaced " + changed + " copper trumpet notes");
             }
         }
         // A playlist can set the same song again: only limit it once
@@ -967,8 +967,8 @@ public class SongHandler {
         ((ClientPlayerInteractionManagerAccessor) SongPlayer.MC.gameMode).invokeSyncSelectedSlot();
         ItemStack stack = new ItemStack(bs.getBlock());
         Map<String, String> stateMap = new TreeMap<>();
-        for (Property.Value<?> pv : (Iterable<Property.Value<?>>) bs.getValues()::iterator) {
-            stateMap.put(pv.property().getName(), pv.valueName());
+        for (Map.Entry<Property<?>, Comparable<?>> pv : bs.getValues().entrySet()) {
+            stateMap.put(pv.getKey().getName(), propertyValueName(pv.getKey(), pv.getValue()));
         }
         stack.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(stateMap));
         inventory.getNonEquipmentItems().set(slot, stack);
@@ -1010,10 +1010,14 @@ public class SongHandler {
                 .toList()
         );
     }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static String propertyValueName(Property<?> property, Comparable<?> value) {
+        return ((Property) property).getName(value);
+    }
     private boolean isPlaceable(BlockState bs) {
-        for (Property.Value<?> pv : (Iterable<Property.Value<?>>) bs.getValues()::iterator) {
-            String propertyName = pv.property().getName();
-            String valueName = pv.valueName();
+        for (Map.Entry<Property<?>, Comparable<?>> pv : bs.getValues().entrySet()) {
+            String propertyName = pv.getKey().getName();
+            String valueName = propertyValueName(pv.getKey(), pv.getValue());
             if (propertyName.equals("half") && valueName.equals("upper")) {
                 return false;
             }
@@ -1050,9 +1054,9 @@ public class SongHandler {
     }
     private void doSwingIfNeeded() {
         if (Config.getConfig().swing) {
-            SongPlayer.MC.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+            SongPlayer.MC.player.swing(InteractionHand.MAIN_HAND);
             if (fakePlayer != null) {
-                fakePlayer.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+                fakePlayer.swing(InteractionHand.MAIN_HAND);
             }
         }
     }

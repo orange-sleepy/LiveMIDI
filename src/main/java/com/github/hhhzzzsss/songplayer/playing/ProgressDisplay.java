@@ -1,7 +1,7 @@
 package com.github.hhhzzzsss.songplayer.playing;
 
 import com.github.hhhzzzsss.songplayer.SongPlayer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 
@@ -27,7 +27,7 @@ public class ProgressDisplay {
         fade = 100;
     }
 
-    public void onRenderHUD(GuiGraphicsExtractor context, int heldItemTooltipFade) {
+    public void onRenderHUD(GuiGraphics context, int heldItemTooltipFade) {
         if (fade <= 0) {
             return;
         }
@@ -51,8 +51,8 @@ public class ProgressDisplay {
         }
 
         Objects.requireNonNull(SongPlayer.MC.font);
-        context.text(SongPlayer.MC.font, bottomText, bottomTextX, bottomTextY, 16777215 + (opacity << 24));
-        context.text(SongPlayer.MC.font, topText, topTextX, topTextY, 16777215 + (opacity << 24));
+        context.drawString(SongPlayer.MC.font, bottomText, bottomTextX, bottomTextY, 16777215 + (opacity << 24));
+        context.drawString(SongPlayer.MC.font, topText, topTextX, topTextY, 16777215 + (opacity << 24));
     }
 
     public void onTick() {

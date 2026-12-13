@@ -136,7 +136,7 @@ public class SongInfo {
         if (sb.length() > 0) Util.showChatMessage("§6Instruments: " + sb);
         if (copperNotes > 0) {
             Util.showChatMessage("§6Copper trumpet notes: §3" + copperNotes
-                    + (CopperSupport.isSupported() ? "" : " §c(this server is older than 26.1, they will be replaced)"));
+                    + (CopperSupport.isSupported() ? "" : " §c(this Minecraft version has no copper trumpets, they will be replaced)"));
         }
     }
 }
