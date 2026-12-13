@@ -315,8 +315,23 @@ public class Stage {
 	 * How many floors and how wide they are depends on your reach.
 	 * Snare blocks (sand, gravel) fall, so they only go where a support block can be placed under them.
 	 */
-	private List<NoNbtSlot> loadNoNbtSlots() {
-		reach = Math.max(1.0, NoNbtBlocks.stageReach());
+	/**
+	 * Uses no more reach than the song needs: start from the normal reach (6) and grow until every note fits,
+	 * up to the player's reach. Capped at 16, which already holds every possible note many times over
+	 * (a huge reach would otherwise mean millions of spots to compute).
+	 */
+	private List<NoNbtSlot> loadNoNbtSlots(int needed) {
+		double maxReach = Math.min(16.0, Math.max(1.0, NoNbtBlocks.stageReach()));
+		double r = Math.min(6.0, maxReach);
+		while (true) {
+			List<NoNbtSlot> slots = loadNoNbtSlots(r);
+			if (slots.size() >= needed || r >= maxReach) return slots;
+			r = Math.min(maxReach, r + 0.5);
+		}
+	}
+
+	private List<NoNbtSlot> loadNoNbtSlots(double stageReach) {
+		reach = stageReach;
 		int radius = (int) Math.ceil(reach);
 		List<int[]> spots = new ArrayList<>(); // dx, noteY, dz, baseY
 		Set<BlockPos> airNeeded = new HashSet<>();
@@ -341,6 +356,9 @@ public class Stage {
 				}
 			}
 		}
+		// Nothing can be built under the bottom or over the top of the world
+		spots.removeIf(spot -> !NoNbtBlocks.insideWorld(position.offset(spot[0], spot[1] + 1, spot[2]))
+				|| !NoNbtBlocks.insideWorld(position.offset(spot[0], spot[3], spot[2])));
 		for (int[] spot : spots) {
 			BlockPos note = position.offset(spot[0], spot[1], spot[2]);
 			airNeeded.add(note.above());
@@ -352,7 +370,8 @@ public class Stage {
 			BlockPos note = position.offset(spot[0], spot[1], spot[2]);
 			BlockPos base = position.offset(spot[0], spot[3], spot[2]);
 			BlockPos support = base.below();
-			boolean snareOk = withinBreakingDist(spot[0], spot[3] - 1, spot[2]) && !airNeeded.contains(support) && !used.contains(support);
+			boolean snareOk = withinBreakingDist(spot[0], spot[3] - 1, spot[2]) && !airNeeded.contains(support) && !used.contains(support)
+					&& NoNbtBlocks.insideWorld(support);
 			slots.add(new NoNbtSlot(note, base, snareOk));
 		}
 		// Closest to your eyes first
@@ -379,7 +398,7 @@ public class Stage {
 			if (song.requiredNotes[i] && NoNbtBlocks.baseFor(i / 25) != null) notes.add(i);
 		}
 
-		List<NoNbtSlot> slots = loadNoNbtSlots();
+		List<NoNbtSlot> slots = loadNoNbtSlots(notes.size());
 		LinkedHashMap<BlockPos, NoNbtSlot> free = new LinkedHashMap<>();
 		for (NoNbtSlot slot : slots) free.put(slot.note(), slot);
 		Map<Integer, NoNbtSlot> assigned = new HashMap<>();
