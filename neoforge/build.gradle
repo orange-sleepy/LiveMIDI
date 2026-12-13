@@ -3,6 +3,7 @@
 plugins {
 	id 'java-library'
 	id 'net.neoforged.moddev' version "${moddev_version}"
+	id 'com.modrinth.minotaur' version '2.10.0'
 }
 
 def rootProps = new Properties()
@@ -65,4 +66,19 @@ jar {
 	from('../LICENSE') {
 		rename { "${it}_livemidi" }
 	}
+}
+
+// Upload to Modrinth: ./gradlew -p neoforge modrinth (token: see ../build.gradle)
+def mcVersions = rootProps.getProperty('modrinth_game_versions').split(',').collect { it.trim() }
+modrinth {
+	token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinth_token')
+	projectId = 'livemidi'
+	versionNumber = "${modVersion}-${mcVersions[0]}"
+	versionName = "LiveMIDI ${modVersion}-${mcVersions[0]}"
+	versionType = 'release'
+	uploadFile = tasks.jar
+	gameVersions = mcVersions
+	loaders = ['neoforge']
+	changelog = file('../CHANGELOG.md').text
+	debugMode = project.hasProperty('modrinth_dry_run')
 }
