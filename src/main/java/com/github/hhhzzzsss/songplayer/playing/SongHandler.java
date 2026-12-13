@@ -1050,9 +1050,9 @@ public class SongHandler {
     }
     private void doSwingIfNeeded() {
         if (Config.getConfig().swing) {
-            SongPlayer.MC.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+            SongPlayer.MC.player.swing(InteractionHand.MAIN_HAND);
             if (fakePlayer != null) {
-                fakePlayer.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+                fakePlayer.swing(InteractionHand.MAIN_HAND);
             }
         }
     }
