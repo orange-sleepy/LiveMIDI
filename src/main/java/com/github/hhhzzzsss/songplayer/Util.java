@@ -1,5 +1,6 @@
 package com.github.hhhzzzsss.songplayer;
 
+import static com.github.hhhzzzsss.songplayer.SongPlayer.MC;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.client.Minecraft;
@@ -27,7 +28,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class Util {
-    static final Minecraft MC = Minecraft.getInstance();
 
     // IO
 
