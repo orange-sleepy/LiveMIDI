@@ -51,8 +51,10 @@ public class Stage {
 	}
 
 	public void sendMovementPacketToStagePosition() {
+		boolean look = Config.getConfig().headMovement || Config.getConfig().rotate;
+		// NaN keeps the look the server already has
 		StageMovementPackets.sendStageMovement(MC.getConnection().getConnection(), position,
-				MC.player.getYRot(), MC.player.getXRot());
+				look ? MC.player.getYRot() : Float.NaN, look ? MC.player.getXRot() : Float.NaN);
 	}
 
 	public void checkBuildStatus(Song song) {

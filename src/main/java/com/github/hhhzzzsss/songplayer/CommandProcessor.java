@@ -1047,7 +1047,7 @@ public class CommandProcessor {
 			return new String[]{"movement"};
 		}
 		public String[] getSyntax() {
-			return new String[]{"<swing | rotate>"};
+			return new String[]{"<swing | rotate | head>"};
 		}
 		public String getDescription() {
 			return "Toggles different types of movements";
@@ -1061,6 +1061,16 @@ public class CommandProcessor {
 					}
 					else {
 						Util.showChatMessage("§6Disabled arm swinging");
+					}
+					Config.saveConfigWithErrorHandling();
+					return true;
+				case "head":
+					Config.getConfig().headMovement = !Config.getConfig().headMovement;
+					if (Config.getConfig().headMovement) {
+						Util.showChatMessage("§6The server now sees your head movement while playing");
+					}
+					else {
+						Util.showChatMessage("§6The server no longer sees your head movement while playing");
 					}
 					Config.saveConfigWithErrorHandling();
 					return true;
@@ -1080,7 +1090,7 @@ public class CommandProcessor {
 		}
 		public CompletableFuture<Suggestions> getSuggestions(String args, SuggestionsBuilder suggestionsBuilder) {
 			if (!args.contains(" ")) {
-				return SharedSuggestionProvider.suggest(new String[]{"swing", "rotate"}, suggestionsBuilder);
+				return SharedSuggestionProvider.suggest(new String[]{"swing", "rotate", "head"}, suggestionsBuilder);
 			}
 			else {
 				return null;
@@ -1558,6 +1568,8 @@ public class CommandProcessor {
 						() -> c.swing ? 1 : 0, v -> c.swing = v == 1, null),
 				new Setting("Playing", "rotate", "look at every noteblock that is played", true, 0, 1,
 						() -> c.rotate ? 1 : 0, v -> c.rotate = v == 1, null),
+				new Setting("Playing", "headMovement", "the server sees you turn your head while a song plays", true, 0, 1,
+						() -> c.headMovement ? 1 : 0, v -> c.headMovement = v == 1, null),
 				new Setting("Playing", "fakePlayer", "a copy of you stays on the stage while you move", true, 0, 1,
 						() -> c.showFakePlayer ? 1 : 0, v -> c.showFakePlayer = v == 1, null),
 				new Setting("Playing", "flightNoclip", "fly through blocks while a song plays", true, 0, 1,
