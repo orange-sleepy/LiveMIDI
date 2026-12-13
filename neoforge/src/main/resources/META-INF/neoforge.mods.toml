@@ -16,6 +16,9 @@ description = '''Play your MIDI keyboard live in Minecraft with noteblocks, and 
 [[mixins]]
 config = "songplayer.mixins.json"
 
+[[mixins]]
+config = "livemidi-neoforge.mixins.json"
+
 [[dependencies.livemidi]]
 modId = "minecraft"
 type = "required"

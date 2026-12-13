@@ -1,1 +1,1 @@
-New icon for Mod Menu.
+Fixed a crash on startup with Fabric.
