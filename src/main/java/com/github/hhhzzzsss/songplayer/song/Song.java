@@ -7,7 +7,7 @@ public class Song {
 	public ArrayList<Note> notes = new ArrayList<>();
 	public String name;
 	public int position = 0; // Current note index
-	public boolean[] requiredNotes = new boolean[400];
+	public boolean[] requiredNotes = new boolean[500];
 	public boolean looping = false;
 	public boolean paused = true;
 	public long startTime = 0; // Start time in millis since unix epoch
@@ -16,6 +16,11 @@ public class Song {
 	public long loopPosition = 0; // Milliseconds into the song to start looping
 	public int loopCount = 0; // Number of times to loop
 	public int currentLoop = 0; // Number of loops so far
+	public int originalNoteCount = -1; // Notes before the simultaneous notes limit was applied (-1 if not applied yet)
+	public int notesRemovedByLimiter = 0;
+	public RenderSettings.Stats renderStats = null; // how the conversion went (MIDI only)
+	public String sourceLocation = null; // url the song was downloaded from, to load it again with replay
+	public java.nio.file.Path sourcePath = null; // file the song was loaded from, to load it again with replay
 	
 	public Song(String name) {
 		this.name = name;

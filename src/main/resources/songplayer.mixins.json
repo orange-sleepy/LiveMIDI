@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.github.hhhzzzsss.songplayer.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+  ],
+  "client": [
+    "ChatInputSuggestorMixin",
+    "ClientCommonNetworkHandlerMixin",
+    "ClientLevelBreakEffectsMixin",
+    "ClientPlayerEntityMixin",
+    "ClientPlayerInteractionManagerAccessor",
+    "ClientPlayNetworkHandlerAccessor",
+    "ClientPlayNetworkHandlerMixin",
+    "ConnectionMixin",
+    "InGameHudMixin",
+    "LevelEventHandlerMixin",
+    "MinecraftClientMixin",
+    "PlayerEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

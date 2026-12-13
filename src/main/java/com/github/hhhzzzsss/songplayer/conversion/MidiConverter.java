@@ -35,12 +35,22 @@ public class MidiConverter {
 	}
 
 	public static Song getSongFromBytes(byte[] bytes, String name) throws InvalidMidiDataException, IOException {
-		Sequence sequence = MidiSystem.getSequence(new ByteArrayInputStream(bytes));
+		Sequence sequence;
+		try {
+			sequence = MidiSystem.getSequence(new ByteArrayInputStream(bytes));
+		}
+		catch (InvalidMidiDataException | IOException e) {
+			// Some midis contain invalid system messages that Java refuses; retry with a cleaned-up copy
+			sequence = MidiSystem.getSequence(new ByteArrayInputStream(MidiSanitizer.sanitize(bytes)));
+		}
 		return getSong(sequence, name);
 	}
     
 	public static Song getSong(Sequence sequence, String name) {
 		Song song  = new Song(name);
+		com.github.hhhzzzsss.songplayer.song.RenderSettings.Stats stats = new com.github.hhhzzzsss.songplayer.song.RenderSettings.Stats();
+		boolean sustain = com.github.hhhzzzsss.songplayer.song.RenderSettings.sustain();
+		int sustainInterval = com.github.hhhzzzsss.songplayer.song.RenderSettings.sustainInterval();
 		
 		long tpq = sequence.getResolution();
 		
@@ -64,6 +74,8 @@ public class MidiConverter {
 
 			long microTime = 0;
 			int[] instrumentIds = new int[16];
+			// Notes being held: channel*128+pitch -> {start time in microseconds, noteId, velocity}
+			java.util.HashMap<Integer, long[]> held = new java.util.HashMap<>();
 			int mpq = 500000;
 			int tempoEventIdx = 0;
 			long prevTick = 0;
@@ -89,24 +101,41 @@ public class MidiConverter {
 					if (sm.getCommand() == SET_INSTRUMENT) {
 						instrumentIds[sm.getChannel()] = sm.getData1();
 					}
-					else if (sm.getCommand() == NOTE_ON) {
+					else if (sm.getCommand() == NOTE_ON && sm.getData2() > 0) {
+						int channel = sm.getChannel();
 						int pitch = sm.getData1();
-						int velocity = sm.getData2();
-						if (velocity == 0) continue; // Just ignore notes with velocity 0
-						velocity = (velocity * 100) / 127; // Midi velocity goes from 0-127
+						int velocity = (sm.getData2() * 100) / 127; // Midi velocity goes from 0-127
 						long deltaTick = event.getTick() - prevTick;
 						prevTick = event.getTick();
 						microTime += (mpq/tpq) * deltaTick;
 
-						Note note;
-						if (sm.getChannel() == 9) {
+						Note note = null;
+						if (com.github.hhhzzzsss.songplayer.song.RenderSettings.channelMuted(channel)) {
+							stats.muted++;
+						}
+						else if (com.github.hhhzzzsss.songplayer.song.RenderSettings.channelInstrument(channel) != null) {
+							// Instrument forced on this channel by the user
+							com.github.hhhzzzsss.songplayer.song.Instrument forced = com.github.hhhzzzsss.songplayer.song.RenderSettings.channelInstrument(channel);
+							int p = (channel == 9 ? pitch : pitch + com.github.hhhzzzsss.songplayer.song.RenderSettings.transpose) - forced.offset;
+							int folded = com.github.hhhzzzsss.songplayer.song.RenderSettings.foldIntoRange(p);
+							if (folded != p) stats.folded++;
+							note = new Note(folded + forced.instrumentId * 25, microTime / 1000L, velocity);
+						}
+						else if (channel == 9) {
 							note = getMidiPercussionNote(pitch, velocity, microTime);
+							if (note != null && !isStandardDrum(pitch)) stats.extraDrums++;
 						}
 						else {
-							note = getMidiInstrumentNote(instrumentIds[sm.getChannel()], pitch, velocity, microTime);
+							int p = Math.max(0, Math.min(127, pitch + com.github.hhhzzzsss.songplayer.song.RenderSettings.transpose));
+							note = getMidiInstrumentNote(instrumentIds[channel], p, velocity, microTime);
+							if (note != null && getMidiInstrumentNote(instrumentIds[channel], p, velocity, microTime, false) == null) stats.folded++;
 						}
 						if (note != null) {
 							song.add(note);
+							if (channel != 9) held.put(channel * 128 + pitch, new long[]{microTime, note.noteId, velocity});
+						}
+						else if (!com.github.hhhzzzsss.songplayer.song.RenderSettings.channelMuted(channel)) {
+							stats.lost++;
 						}
 
 						long time = microTime / 1000L;
@@ -114,10 +143,25 @@ public class MidiConverter {
 							song.length = time;
 						}
 					}
-					else if (sm.getCommand() == NOTE_OFF) {
+					else if (sm.getCommand() == NOTE_OFF || sm.getCommand() == NOTE_ON) { // note on with velocity 0 is a note off
 						long deltaTick = event.getTick() - prevTick;
 						prevTick = event.getTick();
 						microTime += (mpq/tpq) * deltaTick;
+						long[] h = held.remove(sm.getChannel() * 128 + sm.getData1());
+						if (sustain && h != null) {
+							// Noteblock sounds are short: replay a long note until it is released
+							int noteId = (int) h[1];
+							long natural = com.github.hhhzzzsss.songplayer.song.NoteLimiter.durationOf(noteId);
+							long interval = sustainInterval > 0 ? Math.max(50, sustainInterval) : Math.max(50, natural * 9 / 10);
+							long start = h[0] / 1000L;
+							long end = microTime / 1000L;
+							if (end - start > natural) {
+								for (long t = start + interval; t < end - 30; t += interval) {
+									song.add(new Note(noteId, t, (int) h[2]));
+									stats.sustain++;
+								}
+							}
+						}
 						long time = microTime / 1000L;
 						if (time > song.length) {
 							song.length = time;
@@ -128,6 +172,8 @@ public class MidiConverter {
 		}
 
 		song.sort();
+		com.github.hhhzzzsss.songplayer.song.RenderSettings.lastStats = stats;
+		song.renderStats = stats;
 
 		// Shift to beginning if delay is too long
 		if (!song.notes.isEmpty()) {
@@ -144,10 +190,37 @@ public class MidiConverter {
 	}
 
 	public static Note getMidiInstrumentNote(int midiInstrument, int midiPitch, int velocity, long microTime) {
+		return getMidiInstrumentNote(midiInstrument, midiPitch, velocity, microTime, com.github.hhhzzzsss.songplayer.song.RenderSettings.octaveFolding());
+	}
+
+	/** @param fold when the pitch is out of the range of every instrument, move it by octaves until one can play it */
+	public static Note getMidiInstrumentNote(int midiInstrument, int midiPitch, int velocity, long microTime, boolean fold) {
+		Note note = getMidiInstrumentNoteExact(midiInstrument, midiPitch, velocity, microTime);
+		if (note != null || !fold) return note;
+		// An instrument that has no noteblock equivalent (sound effects mostly): play it as a piano
+		if (!instrumentMap.containsKey(midiInstrument)) midiInstrument = 0;
+		for (int octaves = 1; octaves <= 6; octaves++) {
+			int up = midiPitch + 12 * octaves;
+			int down = midiPitch - 12 * octaves;
+			if (midiPitch < 64) { // low notes go up first
+				if (up <= 127 && (note = getMidiInstrumentNoteExact(midiInstrument, up, velocity, microTime)) != null) return note;
+				if (down >= 0 && (note = getMidiInstrumentNoteExact(midiInstrument, down, velocity, microTime)) != null) return note;
+			} else {
+				if (down >= 0 && (note = getMidiInstrumentNoteExact(midiInstrument, down, velocity, microTime)) != null) return note;
+				if (up <= 127 && (note = getMidiInstrumentNoteExact(midiInstrument, up, velocity, microTime)) != null) return note;
+			}
+		}
+		return null;
+	}
+
+	private static Note getMidiInstrumentNoteExact(int midiInstrument, int midiPitch, int velocity, long microTime) {
+		if (midiPitch < 0 || midiPitch > 127) return null;
 		com.github.hhhzzzsss.songplayer.song.Instrument instrument = null;
 		com.github.hhhzzzsss.songplayer.song.Instrument[] instrumentList = instrumentMap.get(midiInstrument);
 		if (instrumentList != null) {
+			boolean copper = com.github.hhhzzzsss.songplayer.playing.CopperSupport.isSupported();
 			for (com.github.hhhzzzsss.songplayer.song.Instrument candidateInstrument : instrumentList) {
+				if (!copper && candidateInstrument.instrumentId >= 16) continue;
 				if (midiPitch >= candidateInstrument.offset && midiPitch <= candidateInstrument.offset+24) {
 					instrument = candidateInstrument;
 					break;
@@ -166,7 +239,52 @@ public class MidiConverter {
 		return new Note(noteId, time, velocity);
 	}
 
-	private static Note getMidiPercussionNote(int midiPitch, int velocity, long microTime) {
+	public static boolean isStandardDrum(int midiPitch) {
+		return percussionMap.containsKey(midiPitch);
+	}
+
+	public static Note getMidiPercussionNote(int midiPitch, int velocity, long microTime) {
+		if (!percussionMap.containsKey(midiPitch) && com.github.hhhzzzsss.songplayer.song.RenderSettings.extendedDrums()) {
+			Integer noteId = extendedPercussion(midiPitch);
+			if (noteId != null) return new Note(noteId, microTime / 1000L, velocity);
+		}
+		return getMidiPercussionNoteStandard(midiPitch, velocity, microTime);
+	}
+
+	/**
+	 * Drum sounds outside General MIDI's 35-87: the GS/XG extras (27-34 and 88+) and the low notes that some
+	 * programs export kicks on (24 for example).
+	 */
+	private static Integer extendedPercussion(int midiPitch) {
+		com.github.hhhzzzsss.songplayer.song.Instrument bd = com.github.hhhzzzsss.songplayer.song.Instrument.BASEDRUM;
+		com.github.hhhzzzsss.songplayer.song.Instrument sn = com.github.hhhzzzsss.songplayer.song.Instrument.SNARE;
+		com.github.hhhzzzsss.songplayer.song.Instrument hat = com.github.hhhzzzsss.songplayer.song.Instrument.HAT;
+		com.github.hhhzzzsss.songplayer.song.Instrument bell = com.github.hhhzzzsss.songplayer.song.Instrument.BELL;
+		switch (midiPitch) {
+			case 25: return 6 + 25 * sn.instrumentId;   // snare roll
+			case 26: return 14 + 25 * hat.instrumentId; // finger snap
+			case 27: return 20 + 25 * hat.instrumentId; // high Q
+			case 28: return 10 + 25 * sn.instrumentId;  // slap
+			case 29: return 4 + 25 * sn.instrumentId;   // scratch push
+			case 30: return 2 + 25 * sn.instrumentId;   // scratch pull
+			case 31: return 16 + 25 * hat.instrumentId; // sticks
+			case 32: return 22 + 25 * hat.instrumentId; // square click
+			case 33: return 12 + 25 * hat.instrumentId; // metronome click
+			case 34: return 12 + 25 * bell.instrumentId; // metronome bell
+		}
+		if (midiPitch < 25) {
+			// Kicks: lower note, lower kick
+			return Math.max(0, Math.min(24, midiPitch / 2 + 2)) + 25 * bd.instrumentId;
+		}
+		if (midiPitch > 87) {
+			// High percussion and effects: hats and snares, alternating so they stay distinct
+			int i = midiPitch - 88;
+			return (i % 2 == 0 ? hat : sn).instrumentId * 25 + Math.min(24, 8 + i / 2);
+		}
+		return null;
+	}
+
+	private static Note getMidiPercussionNoteStandard(int midiPitch, int velocity, long microTime) {
 		if (percussionMap.containsKey(midiPitch)) {
 			int noteId = percussionMap.get(midiPitch);
 			long time = microTime / 1000L;
@@ -249,14 +367,14 @@ public class MidiConverter {
 		instrumentMap.put(55, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.HARP, com.github.hhhzzzsss.songplayer.song.Instrument.BASS, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // Orchestra Hit
 
 		// Brass
-		instrumentMap.put(56, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});
-		instrumentMap.put(57, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});
-		instrumentMap.put(58, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});
-		instrumentMap.put(59, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});
-		instrumentMap.put(60, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});
-		instrumentMap.put(61, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});
-		instrumentMap.put(62, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});
-		instrumentMap.put(63, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});
+		instrumentMap.put(56, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_WEATHERED, com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // Trumpet
+		instrumentMap.put(57, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_WEATHERED, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET, com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // Trombone
+		instrumentMap.put(58, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_OXIDIZED, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_WEATHERED, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET, com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // Tuba
+		instrumentMap.put(59, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_WEATHERED, com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // Muted Trumpet
+		instrumentMap.put(60, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_WEATHERED, com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // French Horn
+		instrumentMap.put(61, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_WEATHERED, com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // Brass Section
+		instrumentMap.put(62, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_EXPOSED, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_WEATHERED, com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // Synth Brass 1
+		instrumentMap.put(63, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_EXPOSED, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET, com.github.hhhzzzsss.songplayer.song.Instrument.TRUMPET_WEATHERED, com.github.hhhzzzsss.songplayer.song.Instrument.BIT, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.BELL}); // Synth Brass 2
 
 		// Reed
 		instrumentMap.put(64, new com.github.hhhzzzsss.songplayer.song.Instrument[]{com.github.hhhzzzsss.songplayer.song.Instrument.FLUTE, com.github.hhhzzzsss.songplayer.song.Instrument.DIDGERIDOO, com.github.hhhzzzsss.songplayer.song.Instrument.IRON_XYLOPHONE, com.github.hhhzzzsss.songplayer.song.Instrument.BELL});

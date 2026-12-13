@@ -1,93 +1,278 @@
 # LiveMIDI
 
-**Play live MIDI input in Minecraft using noteblocks.**
+**Play your MIDI keyboard live in Minecraft with noteblocks, and play MIDI and NoteBlockStudio songs.**
 
-LiveMIDI is a Fabric client-side mod for Minecraft that connects to a local MIDI input device, builds a noteblock stage around the player, and plays notes in real-time directly in Minecraft.
+LiveMIDI is a client-side Fabric mod for Minecraft 26.3. Plug in a MIDI keyboard or synth and everything you play comes out of noteblocks in game, so other players hear it too. It also plays MIDI and NBS files from your `songs` folder, with a lot of work put into making them sound good.
 
-## Features
+## Playing live
 
-- **Live MIDI Input** — Connect any MIDI controller (keyboard, drum pad, etc.) and play notes directly in Minecraft
-- **Real-time Playback** — Notes are played on noteblocks, enabling multiplayer compatibility
-- **General MIDI Mapping** — Supports GM instrument and percussion mapping powered by SongPlayer
-- **Auto Stage Building** — Automatically constructs a noteblock stage in creative mode
-- **Configurable Stage Shapes** — Choose between `default`, `wide`, or `spherical` layouts
-- **Fake Player** — Visual player entity that mirrors your actions for recording/streaming
-- **Rotation & Swing** — Player auto-rotates to face played blocks with swing animation
-- **Freecam Noclip** — Fly through the stage without collision during live sessions
-- **Velocity Threshold** — Filter out quiet notes with a configurable minimum velocity
-- **Multilingual** — Built-in English and French support
+Plug in your keyboard, then run `$liveMidi` (or `$live`). LiveMIDI builds a noteblock stage around you for the instrument you chose and the drums, switches you to survival and plays every note you hit.
 
-## Commands
+| Command | What it does |
+|---|---|
+| `$midiDevices` | Lists the connected MIDI devices |
+| `$liveMidi [device] [instrument]` | Starts playing live. The instrument is any General MIDI instrument, by number or name (`piano`, `violin`, `guitar`...). Tab completes both. Run it again while playing to switch instrument or device |
+| `$liveMidi transpose <n>` / `octave <n>` | Shifts what you play |
+| `$liveMidi split C4 bass` | Another instrument under your left hand (`split off` to remove it) |
+| `$liveMidi sustain on` | Holds notes while the keys or the sustain pedal are down |
+| `$liveMidi metronome 120 4` | Click track (BPM and beats per bar, `off` to stop) |
+| `$liveMidi record` | Records what you play, run it again to save it as a MIDI file in `songs/recordings` |
+| `$stop` | Stops and releases the device |
 
-### Chat Commands
+Channel 10 plays the drums. If you unplug the device, live playing stops on its own.
 
-| Command                             | Description                                                                                                                                                                                     |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `!start`                            | Build stage and start MIDI listening                                                                                                                                                            |
-| `!stop`                             | Stop MIDI listening                                                                                                                                                                             |
-| `!status`                           | Show current mod status                                                                                                                                                                         |
-| `!device list`                      | List available MIDI devices                                                                                                                                                                     |
-| `!device select <id>`               | Select a MIDI device by index                                                                                                                                                                   |
-| `!instrument <auto\|name>`          | Force a Minecraft instrument (`harp`, `basedrum`, `snare`, `hat`, `bass`, `flute`, `bell`, `guitar`, `chime`, `xylophone`, `iron_xylophone`, `cow_bell`, `didgeridoo`, `bit`, `banjo`, `pling`) |
-| `!language <en\|fr>`                | Switch language                                                                                                                                                                                 |
-| `!fakeplayer`                       | Toggle fake player visibility                                                                                                                                                                   |
-| `!rotate`                           | Toggle auto-rotation to played blocks                                                                                                                                                           |
-| `!swing`                            | Toggle swing animation                                                                                                                                                                          |
-| `!noclip`                           | Toggle freecam noclip                                                                                                                                                                           |
-| `!stage <default\|wide\|spherical>` | Change stage shape                                                                                                                                                                              |
-| `!velocity <0-127>`                 | Set minimum velocity threshold                                                                                                                                                                  |
-| `!help`                             | Show all commands                                                                                                                                                                               |
+## Playing songs
 
-(All chat commands are also available under `/lm`)
+Put `.mid` or `.nbs` files in the `songs` folder of your Minecraft directory and use `$play <song>`. You don't need the exact name: `$play final` lists every song with "final" in its name and you can click the one you want. `$play` alone lists all your songs.
 
-## Configuration
+- `$songInfo <song>` shows the length, number of notes, noteblocks needed and how busy the song gets
+- `$favorite`, `$favorites`, `$history`, `$random [favorites]`
+- `$transpose <semitones>`, `$speed <factor>` and `$channel <1-16> <mute|instrument>` to tweak a song
+- `$replay` reloads the current song with your current settings, at the same moment, to compare
 
-Access the settings GUI through **ModMenu → LiveMIDI → Config**. Options include:
+### Sound quality
 
-- Language toggle (English / French)
-- MIDI device selection
-- Fake player toggle
-- Rotate to notes toggle
-- Swing animation toggle
-- Freecam noclip toggle
-- Auto-switch gamemode toggle
-- Stage shape cycling
+- **Sustain**: noteblock sounds are short, so long notes are replayed until they end. Slow songs and strings sound much fuller.
+- **No missing notes**: notes outside every noteblock range are moved by octaves instead of being dropped, and drum sounds outside the standard kit are played too.
+- **Sound limit**: Minecraft can only play 247 sounds at once. When a song goes over, the spammed notes are slowed down evenly instead of random notes disappearing.
+- **No hit sounds**: hitting a block plays its hit sound, which doubled the sounds of every note. They're muted while playing.
+- **Copper trumpets** for brass instruments, replaced automatically on servers older than 26.1.
 
-Configuration is saved to `LiveMIDI/config.json`.
+## Settings
 
-## Requirements
+`$settings` lists every setting, and you can click one to change it. With [Mod Menu](https://modrinth.com/mod/modmenu) there is also a settings screen.
 
-- **Fabric API** latest version recommended for your version of Minecraft
-- **Java** 21+
-- A MIDI input device (hardware controller or virtual MIDI port)
+For servers with strict anti-cheats, `$settings packetLimit <n>` limits the packets sent per second.
 
-## Installation
+## Installing
 
-(choose the correct version for your Minecraft)
+LiveMIDI needs [Fabric Loader](https://fabricmc.net/) and [Fabric API](https://modrinth.com/mod/fabric-api). Mod Menu is optional.
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/)
-2. Download [Fabric API](https://modrinth.com/mod/fabric-api)
-3. Download [LiveMIDI](https://github.com/Orange-ness/LiveMIDI/releases)
-4. Place both `.jar` files in your `.minecraft/mods` folder
-5. Launch the game and configure your MIDI device in-game
-
-## Building from Source
+To build it yourself, you need a Java 25 JDK:
 
 ```bash
-git clone https://github.com/Orangeness/LiveMIDI.git
+git clone -b 26.3 https://github.com/orange-sleepy/LiveMIDI.git
 cd LiveMIDI
 ./gradlew build
 ```
 
-The compiled JAR will be in `build/libs/`.
+The jar is in `build/libs/`.
 
 ## Credits
 
-- **Orangeness** — Creator & Maintainer
-- **Harry Zhou** ([hhhzzzsss](https://github.com/hhhzzzsss)) — Original [SongPlayer](https://github.com/hhhzzzsss/SongPlayer) project, which this mod is based on
+- **Orangeness**: creator and maintainer
+- **Harry Zhou** ([hhhzzzsss](https://github.com/hhhzzzsss)) and the contributors of [SongPlayer](https://github.com/hhhzzzsss/SongPlayer) (mdo992, Benjamin, Allink, Chipmunk, ZacSharp): the original mod LiveMIDI is based on
+- **[AidenRTRRgfdm](https://github.com/AidenRTRRgfdm/SongPlayer)**: movement handling for 26.3 servers, ViaFabricPlus fixes, noteblock IDs from block properties, long NBS files fix
+- **[jbm11208](https://github.com/jbm11208/SongPlayer)**: copper trumpet instruments and brass mappings
+- **Sk8kman and Lizard16**: the spherical stage design
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+LiveMIDI is licensed under the [MIT License](LICENSE). It is based on SongPlayer by Harry Zhou, also under MIT.
 
-LiveMIDI is based on SongPlayer by Harry Zhou, also licensed under MIT.
+Minecraft is a trademark of Mojang AB. LiveMIDI is not affiliated with Mojang or Microsoft.
+
+---
+
+# Song player commands
+
+LiveMIDI includes everything from [SongPlayer](https://github.com/hhhzzzsss/SongPlayer). The documentation below comes from the original mod and still applies.
+
+
+If you have questions, want to share songs, or just want to talk about the mod, then come over to the [discord server](https://discord.gg/p2Frd557fF).
+
+# How to install
+You can grab the mod jar from releases section.
+This mod requires fabric api.
+
+# Adding songs
+You can put midis or NoteBlockStudio files in the `.minecraft/songs` folder.
+SongPlayer supports any valid midi and all versions of NBS files.
+
+# Using the client
+To get started, add some midis or nbs files to your songs folder, and use `$play <filename>` in an open area.
+Spaces are not supported in filenames or filepaths.
+If you have provided it a valid midi or nbs file, it will try to set your gamemode to creative, place the required noteblocks for the song, try to switch you to survival, then start playing.
+
+You can also organize songs into subdirectories in your songs folder. Tab completion will make it easy to navigate. Symlinked directories are supported too.
+
+# Commands
+All the commands are case insensitive.
+
+### $help
+### $help \<command>
+If no arguments are given, lists all SongPlayer commands.
+Otherwise, explains the specified command and shows its syntax.
+
+### $setPrefix \<prefix>
+*aliases: `$prefix`*
+
+Sets the prefix used for all SongPlayer commands (by default: `$`)
+
+### $play \<filename or url>
+Plays a particular midi from the .minecraft/songs folder, or, if a url is specified, downloads the song at that url and tries to play it.
+
+If there is a song already playing, the new song will be added to the queue.
+
+### $stop
+Stops playing/building and clears the queue.
+
+### $skip
+Skips the current song and goes to the next one.
+
+### $goto \<mm:ss>
+Goes to a specific time in the song.
+
+### $loop
+Toggles song looping.
+
+### $status
+*aliases: `$current`*
+
+Gets the status of the current song that is playing.
+
+### $queue
+*aliases: `$showqueue`*
+
+Shows all the songs in the queue.
+
+### $songs
+### $songs \<subdirectory>
+*aliases: `$list`*
+
+If no arguments are given, lists songs in the `songs` folder. Otherwise, lists songs in the specified subdirectory.
+
+### $playlist play \<playlist>
+### $playlist create \<playlist>
+### $playlist list \[\<playlist>]
+### $playlist delete \<playlist> \<song>
+### $playlist addSong \<playlist> \<song>
+### $playlist removeSong \<playlist> \<song>
+### $playlist renameSong \<playlist> \<old name> \<new name>
+### $playlist loop
+### $playlist shuffle
+
+Create, edit, delete, or play playlists. You can also toggle looping or shuffling.
+
+### $setCreativeCommand \<command>
+*aliases: `$sc`*
+
+By default, the client uses /gamemode creative to go into creative mode.
+However, /gamemode creative does not work on all servers.
+If the creative command is different, set it with this command.
+For example, if the server uses vanilla commands, do `$setCreativeCommand /gamemode creative`.
+
+### $setSurvivalCommand \<command>
+*aliases: `$ss`*
+
+By default, the client uses /gamemode survival to go into survival mode.
+However, /gamemode survival does not work on all servers.
+If the survival command is different, set it with this command.
+For example, if the server uses vanilla commands, do `$setSurvivalCommand /gamemode survival`.
+
+### $useEssentialsCommands
+*aliases: `$essentials`, `$useEssentials`, `$essentialsCommands`*
+
+Switch to using Essentials gamemode commands.
+
+Equivalent to `$setCreativeCommand /gmc` and `$setSurvivalCommand /gms`
+
+### $useVanillaCommands
+*$aliases: `$vanilla`, `$useVanilla`, `$vanillaCommands`*
+
+Switch to using vanilla gamemode commands.
+
+Equivalent to `$setCreativeCommand /gamemode creative` and `$setSurvivalCommand /gamemode survival`
+
+### $toggleFakePlayer
+*aliases: `$fakePlayer`, `$fp`*
+
+Toggles whether a fake player will show up to represent your true position while playing a song. When playing a song, since it automatically enables freecam, your true position will be different from your apparent position. The fake player will show where you actually are. By default, this is disabled.
+
+### $setStageType \<DEFAULT | WIDE | SPHERICAL>
+*aliases: `$setStage`, `$stageType`*
+
+Sets the type of noteblock stage to build. Thanks Sk8kman and Lizard16 for the spherical stage design!
+- Default: A square shaped stage with a maximum of 300 noteblocks
+- Wide: A cylindrical stage with a maximum of 360 noteblocks
+- Spherical: A densely packed spherical stage that can contain all 400 possible noteblocks
+
+### $breakSpeed set \<speed>
+### $breakSpeed reset
+Sets the block breaking speed in blocks/sec.
+
+### $placeSpeed set \<speed>
+### $placeSpeed reset
+Sets the block placement speed in blocks/sec.
+
+### $toggleMovement \<swing | rotate>
+*aliases: `$movement`*
+
+Toggles whether you swing your arm when hitting a noteblock and rotate to look at the noteblocks you are hitting.
+
+### $setVelocityThreshold <threshold>
+*aliases: `$velocityThreshold` `$threshold`*
+
+Sets the minimum velocity below which notes won't be played (applies to midi and nbs). This must be a number from 0 to 100. For song items, the threshold is baked in upon item creation.
+
+### $toggleAutoCleanup
+*aliases: `$autoCleanup`*
+
+Toggles whether you automatically clean up your stage and restore the original blocks after playing.
+
+### $cleanupLastStage
+
+Cleans up the most recent stage that you made and does its best to restore the blocks to their original state.
+
+If you stop playing and start playing again, the recorded modifications gets reset.
+
+Will not replace fluids or double blocks such as doors, and does not replace tile entity data.
+May not properly handle blocks that rest on other blocks such as torches, either.
+
+### $announcement \<enable | disable | getMessage>
+### $announcement setMessage
+
+Set an announcement message that is sent when you start playing a song.
+With setMessage, write `[name]` where the song name should go.
+
+Example: `$announcement setMessage &6Now playing: &3[name]`
+
+### $toggleSurvivalOnly
+*aliases: `$survivalOnly`*
+
+Enables or disables survival-only mode, in which automatic noteblock placement is disabled and automatic tuning is done by right-clicking.
+
+In this mode, you must place the necessary instruments yourself.
+
+If you try to play a song and the requirements are not met, it will tell you how many instruments of each type you need.
+
+### $toggleFlightNoclip
+*aliases: `$flightNoclip`*
+
+Toggles flight noclip. When enabled, your local player can clip through blocks when playing a song, but only while flying.
+
+### $songItem create \<song or url>
+### $songItem setSongName \<name>
+*aliases: `$item`*
+
+Encodes song data into an item. When you right click on such an item, SongPlayer will automatically detect that it is a song item and ask if you want to play it. These items, once created, can be used by anyone that is using the necessary version of SongPlayer.
+
+It will automatically generate custom item names and lore, but these can be modified or deleted without affecting the song data, so feel free to edit the items as you wish. SongPlayer only looks at the `SongItemData` tag.
+
+### $testSong
+A command I used for testing during development.
+It plays all 400 possible noteblock sounds in order.
+
+# Mechanism
+SongPlayer places noteblocks with nbt and instrument data already in them, so the noteblocks do not need to be individually tuned.
+
+The client will automatically detect what noteblocks are needed and place them automatically before each song is played, which makes playing songs quite easy. The only drawback is that you need to be able to switch between creative and survival mode, which my client will attempt to do automatically.
+
+When playing a song, freecam is enabled. You will be able to move around freely, but in reality you are only moving your camera while your player stays at the center of the noteblocks. This is because noteblocks can only be played if you're within reach distance of them, so you have to stand at the center of the noteblocks to play them, but it's still nice to be able to move around while your song is playing.
+
+## Acknowledgements
+**Ayunami2000**: Came up with the concept of directly placing noteblocks with nbt data instead of manually tuning them.
+
+**Sk8kman**: Several of Songplayer 3.0's changes were inspired by their fork of SongPlayer. Most notably was their alternate stage designs, but it also motivated me to implement playlists and togglable movements.
+
+**Lizard16**: Cited by Sk8kman as the person who made the spherical stage design.

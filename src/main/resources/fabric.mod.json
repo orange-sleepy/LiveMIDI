@@ -1,39 +1,47 @@
 {
-	"schemaVersion": 1,
-	"id": "livemidi",
-	"version": "${version}",
-	"name": "LiveMIDI",
-	"description": "Play live MIDI input in Minecraft using noteblocks.",
-	"authors": [
-		"Orangeness"
-	],
-	"contributors": [
-		"Harry Zhou - Based on SongPlayer"
-	],
-	"contact": {
-		"sources": "https://github.com/hhhzzzsss/SongPlayer"
-	},
-	"license": "MIT",
-	"icon": "assets/livemidi/icon.png",
-	"environment": "client",
-	"entrypoints": {
-		"main": [
-			"xyz.orangeness.livemidi.LiveMIDI"
-		],
-		"client": [
-			"xyz.orangeness.livemidi.client.LiveMIDIClient"
-		],
-		"modmenu": [
-			"xyz.orangeness.livemidi.client.ui.LiveMidiModMenuIntegration"
-		]
-	},
-	"mixins": [
-		"livemidi.client.mixins.json"
-	],
-	"depends": {
-		"fabricloader": ">=0.18.6",
-		"minecraft": "~1.21.10",
-		"java": ">=21",
-		"fabric-api": "*"
-	}
+  "schemaVersion": 1,
+  "id": "livemidi",
+  "version": "${version}",
+
+  "name": "LiveMIDI",
+  "description": "Play your MIDI keyboard live in Minecraft with noteblocks, and play MIDI and NoteBlockStudio songs.",
+  "authors": [
+    "Orangeness"
+  ],
+  "contributors": [
+    "Harry Zhou (hhhzzzsss) - original SongPlayer",
+    "AidenRTRRgfdm - 26.3 movement fixes",
+    "jbm11208 - copper trumpet instruments"
+  ],
+  "contact": {
+    "homepage": "https://modrinth.com/mod/livemidi",
+    "sources": "https://github.com/orange-sleepy/LiveMIDI",
+    "issues": "https://github.com/orange-sleepy/LiveMIDI/issues"
+  },
+
+  "license": "MIT",
+  "icon": "assets/livemidi/icon.png",
+
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "com.github.hhhzzzsss.songplayer.SongPlayer"
+    ],
+    "modmenu": [
+      "com.github.hhhzzzsss.songplayer.gui.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "songplayer.mixins.json"
+  ],
+
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
 }
