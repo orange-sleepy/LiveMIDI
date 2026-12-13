@@ -13,21 +13,23 @@ LiveMIDI is a client-side mod for Fabric, NeoForge and Forge. Plug in a MIDI key
 - **Good sounding songs**: sustained long notes, no missing notes, a smart limit on simultaneous sounds, and copper trumpets for brass on 26.x (2.0.0)
 - **Auto stage building** in `default`, `wide` or `spherical` shapes
 - **Fake player**, rotation and swing animation, flying through the stage
-- **Settings** with `$settings`, in Mod Menu (Fabric) or the mod list (NeoForge), and a packet limit for strict servers
+- **Settings** with `$settings`, in Mod Menu (Fabric) or the mod list (NeoForge/Forge), and a packet limit for strict servers
+- **No NBT build** for servers that don't allow items with NBT: the stage is built with normal blocks and each noteblock is tuned by clicking it, with a bigger stage when the server gives more reach (2.1.0)
+- **Head movement** setting: the server doesn't see you turn your head while a song plays (2.1.0)
 
 ## Versions
 
 | Minecraft | LiveMIDI | Fabric | NeoForge / Forge | Source |
 |---|---|---|---|---|
-| 26.3 | 2.0.1 | [livemidi-fabric-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.3) | [livemidi-neoforge-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.3) | [26.3 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.3) |
-| 26.2 | 2.0.1 | [livemidi-fabric-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.2) | [livemidi-neoforge-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.2) | [26.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.2) |
-| 26.1 | 2.0.1 | [livemidi-fabric-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.1) | [livemidi-neoforge-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.1) | [26.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.1) |
-| 1.21.11 | 2.0.2 | [livemidi-fabric-1.21.11.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.11) | [livemidi-neoforge-1.21.11.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.11) | [1.21.11 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.11) |
-| 1.21.10 | 2.0.2 | [livemidi-fabric-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.10) | [livemidi-neoforge-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.10) | [1.21.10 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.10) |
-| 1.21.1 | 2.0.2 | [livemidi-fabric-1.21.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.1) | [livemidi-neoforge-1.21.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.21.1) | [1.21.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.1) |
-| 1.20.1 | 2.0.2 | [livemidi-fabric-1.20.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.20.1) | [livemidi-forge-1.20.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.20.1) | [1.20.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.20.1) |
-| 1.19.2 | 2.0.2 | [livemidi-fabric-1.19.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.19.2) | [livemidi-forge-1.19.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.19.2) | [1.19.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.19.2) |
-| 1.18.2 | 2.0.2 | [livemidi-fabric-1.18.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.18.2) | [livemidi-forge-1.18.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.2%2B1.18.2) | [1.18.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.18.2) |
+| 26.3 | 2.1.0 | [livemidi-fabric-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B26.3) | [livemidi-neoforge-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B26.3) | [26.3 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.3) |
+| 26.2 | 2.1.0 | [livemidi-fabric-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B26.2) | [livemidi-neoforge-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B26.2) | [26.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.2) |
+| 26.1 | 2.1.0 | [livemidi-fabric-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B26.1) | [livemidi-neoforge-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B26.1) | [26.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.1) |
+| 1.21.11 | 2.1.0 | [livemidi-fabric-1.21.11.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.21.11) | [livemidi-neoforge-1.21.11.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.21.11) | [1.21.11 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.11) |
+| 1.21.10 | 2.1.0 | [livemidi-fabric-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.21.10) | [livemidi-neoforge-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.21.10) | [1.21.10 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.10) |
+| 1.21.1 | 2.1.0 | [livemidi-fabric-1.21.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.21.1) | [livemidi-neoforge-1.21.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.21.1) | [1.21.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.1) |
+| 1.20.1 | 2.1.0 | [livemidi-fabric-1.20.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.20.1) | [livemidi-forge-1.20.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.20.1) | [1.20.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.20.1) |
+| 1.19.2 | 2.1.0 | [livemidi-fabric-1.19.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.19.2) | [livemidi-forge-1.19.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.19.2) | [1.19.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.19.2) |
+| 1.18.2 | 2.1.0 | [livemidi-fabric-1.18.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.18.2) | [livemidi-forge-1.18.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.1.0%2B1.18.2) | [1.18.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.18.2) |
 | 1.21.10 | 1.0.0 | [livemidi-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/1.21.10) | | [1.0.0 source](https://github.com/orange-sleepy/LiveMIDI/tree/928a081) |
 
 Version 2.0 also plays songs and adds all the sound quality features. Version 1.0.0 only plays live MIDI input.
