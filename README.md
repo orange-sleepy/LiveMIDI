@@ -17,14 +17,14 @@ LiveMIDI is a client-side mod for Fabric and NeoForge. Plug in a MIDI keyboard o
 
 | Minecraft | LiveMIDI | Fabric | NeoForge | Source |
 |---|---|---|---|---|
-| 26.3 | 2.0.0 | [livemidi-fabric-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B26.3) | [livemidi-neoforge-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B26.3) | [26.3 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.3) |
-| 26.2 | 2.0.0 | [livemidi-fabric-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B26.2) | [livemidi-neoforge-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B26.2) | [26.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.2) |
-| 26.1 | 2.0.0 | [livemidi-fabric-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B26.1) | [livemidi-neoforge-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B26.1) | [26.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.1) |
-| 1.21.11 | 2.0.0 | [livemidi-fabric-1.21.11.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B1.21.11) | [livemidi-neoforge-1.21.11.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B1.21.11) | [1.21.11 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.11) |
-| 1.21.10 | 2.0.0 | [livemidi-fabric-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B1.21.10) | [livemidi-neoforge-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.0%2B1.21.10) | [1.21.10 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.10) |
+| 26.3 | 2.0.1 | [livemidi-fabric-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.3) | [livemidi-neoforge-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.3) | [26.3 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.3) |
+| 26.2 | 2.0.1 | [livemidi-fabric-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.2) | [livemidi-neoforge-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.2) | [26.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.2) |
+| 26.1 | 2.0.1 | [livemidi-fabric-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.1) | [livemidi-neoforge-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B26.1) | [26.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.1) |
+| 1.21.11 | 2.0.1 | [livemidi-fabric-1.21.11.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B1.21.11) | [livemidi-neoforge-1.21.11.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B1.21.11) | [1.21.11 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.11) |
+| 1.21.10 | 2.0.1 | [livemidi-fabric-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B1.21.10) | [livemidi-neoforge-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/2.0.1%2B1.21.10) | [1.21.10 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.10) |
 | 1.21.10 | 1.0.0 | [livemidi-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/1.21.10) | | [1.0.0 source](https://github.com/orange-sleepy/LiveMIDI/tree/928a081) |
 
-Version 2.0.0 also plays songs and adds all the sound quality features. Version 1.0.0 only plays live MIDI input.
+Version 2.0 also plays songs and adds all the sound quality features. Version 1.0.0 only plays live MIDI input.
 
 ## Installation
 
