@@ -51,6 +51,7 @@ public class MinecraftClientMixin {
 			SongHandler.getInstance().onUpdate(true);
 		}
 		ProgressDisplay.getInstance().onTick();
+		com.github.hhhzzzsss.songplayer.CiSmokeTest.onTick();
 	}
 
 	@Inject(at = @At("HEAD"), method = "startUseItem()V", cancellable = true)
