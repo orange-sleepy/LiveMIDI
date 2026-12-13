@@ -29,6 +29,14 @@ public final class CiSmokeTest {
 		if (!loaded) return;
 		if (++titleScreenTicks < 40) return; // let the title screen settle for 2 seconds
 		try {
+			// Every instrument needs a block for the no-NBT stage, and that block must give the right instrument
+			for (int id = 0; id < com.github.hhhzzzsss.songplayer.playing.NoNbtBlocks.INSTRUMENT_COUNT; id++) {
+				net.minecraft.world.level.block.Block base = com.github.hhhzzzsss.songplayer.playing.NoNbtBlocks.baseFor(id);
+				if (base == null || com.github.hhhzzzsss.songplayer.playing.NoNbtBlocks.instrumentId(base.defaultBlockState()) != id) {
+					throw new IllegalStateException("No block for instrument " + id + " in the no-NBT build: " + base);
+				}
+				System.out.println("LIVEMIDI_CI no-NBT instrument " + id + " -> " + base);
+			}
 			MixinEnvironment.getCurrentEnvironment().audit();
 			System.out.println("LIVEMIDI_CI_OK reached the title screen and applied all mixins");
 			System.out.flush();

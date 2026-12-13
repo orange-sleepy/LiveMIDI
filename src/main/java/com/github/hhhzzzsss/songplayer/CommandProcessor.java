@@ -1574,6 +1574,8 @@ public class CommandProcessor {
 						() -> c.showFakePlayer ? 1 : 0, v -> c.showFakePlayer = v == 1, null),
 				new Setting("Playing", "flightNoclip", "fly through blocks while a song plays", true, 0, 1,
 						() -> c.flightNoclip ? 1 : 0, v -> c.flightNoclip = v == 1, null),
+				new Setting("Servers", "noNbt", "build with plain items and tune by clicking, for servers that block NBT items", true, 0, 1,
+						() -> c.noNbt ? 1 : 0, v -> c.noNbt = v == 1, null),
 				new Setting("Servers", "packetLimit", "max packets per second for strict anti-cheats, 0 = off", false, 0, 100000,
 						() -> c.maxPacketsPerSecond, v -> c.maxPacketsPerSecond = v, new String[]{"0", "200", "400", "600", "1000"})
 			);
