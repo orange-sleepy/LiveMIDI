@@ -25,10 +25,10 @@
   "environment": "client",
   "entrypoints": {
     "main": [
-      "com.github.hhhzzzsss.songplayer.SongPlayer"
+      "com.github.hhhzzzsss.songplayer.fabric.SongPlayerFabric"
     ],
     "modmenu": [
-      "com.github.hhhzzzsss.songplayer.gui.ModMenuIntegration"
+      "com.github.hhhzzzsss.songplayer.fabric.ModMenuIntegration"
     ]
   },
   "mixins": [
