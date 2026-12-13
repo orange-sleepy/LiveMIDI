@@ -1,4 +1,6 @@
-package com.github.hhhzzzsss.songplayer.gui;
+package com.github.hhhzzzsss.songplayer.fabric;
+
+import com.github.hhhzzzsss.songplayer.gui.ConfigScreen;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
