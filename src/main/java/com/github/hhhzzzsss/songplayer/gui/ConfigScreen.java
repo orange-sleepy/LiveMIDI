@@ -76,6 +76,8 @@ public class ConfigScreen extends Screen {
         y += ROW_HEIGHT;
         toggle(left, y, "Head movement", c.headMovement, v -> c.headMovement = v,
                 "Off: the server never sees you turn your head while a song plays, only the stage position is sent");
+        toggle(right, y, "No NBT build", c.noNbt, v -> c.noNbt = v,
+                "For servers that refuse items with NBT: the stage is built with plain blocks (the block under each noteblock sets its instrument) and every noteblock is tuned by clicking. Slower, and the stage holds fewer noteblocks");
 
         y += ROW_HEIGHT + 14;
         labels.add(new Label("§6Servers", left, y - 12));
