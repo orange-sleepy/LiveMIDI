@@ -40,6 +40,8 @@ public class Stage {
 	public record BuildAction(BuildActionType type, BlockPos pos, net.minecraft.world.level.block.Block block) {}
 	public LinkedList<BuildAction> buildActions = new LinkedList<>();
 	public int totalBuildActions = 0;
+	// Reach used to lay out the stage: 6 for the classic stages, the player's real reach for the no-NBT stage
+	private double reach = 6.0;
 	// A noteblock spot of the no-NBT stage, with the block under it that sets its instrument
 	private record NoNbtSlot(BlockPos note, BlockPos base, boolean snareOk) {}
 
@@ -75,6 +77,7 @@ public class Stage {
 			return;
 		}
 		buildActions.clear();
+		reach = 6.0;
 		noteblockPositions.clear();
 		missingNotes.clear();
 
@@ -305,33 +308,60 @@ public class Stage {
 	}
 
 	/**
-	 * No-NBT stage: every noteblock sits on the block that gives its instrument and has air above it.
-	 * Lower floor: instrument blocks at y-2, noteblocks at y-1, air at y+0 (where you stand).
-	 * Upper floor: instrument blocks at y+1, noteblocks at y+2, air at y+3, nothing above your head.
-	 * Snare blocks (sand, gravel) fall, so they only go on the lower floor where a support can be placed under them.
+	 * No-NBT stage: every noteblock sits on the block that gives its instrument and has air above it,
+	 * so the floors are 3 blocks apart:
+	 * below you, instrument blocks at y-2, noteblocks at y-1, air at y+0 (where you stand), then y-5/y-4/y-3 and so on;
+	 * above you, instrument blocks at y+1, noteblocks at y+2, air at y+3 (nothing right above your head), then y+4/y+5/y+6.
+	 * How many floors and how wide they are depends on your reach.
+	 * Snare blocks (sand, gravel) fall, so they only go where a support block can be placed under them.
 	 */
 	private List<NoNbtSlot> loadNoNbtSlots() {
-		List<NoNbtSlot> lower = new ArrayList<>();
-		List<NoNbtSlot> upper = new ArrayList<>();
-		for (int dx = -5; dx <= 5; dx++) {
-			for (int dz = -5; dz <= 5; dz++) {
-				if (withinBreakingDist(dx, -1, dz) && withinBreakingDist(dx, -2, dz)) {
-					lower.add(new NoNbtSlot(position.offset(dx, -1, dz), position.offset(dx, -2, dz), withinBreakingDist(dx, -3, dz)));
+		reach = Math.max(1.0, NoNbtBlocks.stageReach());
+		int radius = (int) Math.ceil(reach);
+		List<int[]> spots = new ArrayList<>(); // dx, noteY, dz, baseY
+		Set<BlockPos> airNeeded = new HashSet<>();
+		Set<BlockPos> used = new HashSet<>();
+		airNeeded.add(position);
+		airNeeded.add(position.above());
+		for (int dx = -radius; dx <= radius; dx++) {
+			for (int dz = -radius; dz <= radius; dz++) {
+				// Floors below: noteblock at -1, -4, -7...
+				for (int k = 0; ; k++) {
+					int noteY = -1 - 3 * k;
+					if (!withinBreakingDist(dx, noteY, dz)) break;
+					if (!withinBreakingDist(dx, noteY - 1, dz)) break;
+					spots.add(new int[]{dx, noteY, dz, noteY - 1});
 				}
-				if ((dx != 0 || dz != 0) && withinBreakingDist(dx, 1, dz) && withinBreakingDist(dx, 2, dz) && withinBreakingDist(dx, 3, dz)) {
-					upper.add(new NoNbtSlot(position.offset(dx, 2, dz), position.offset(dx, 1, dz), false));
+				// Floors above: noteblock at +2, +5, +8... (not on top of your head)
+				for (int k = 0; ; k++) {
+					int noteY = 2 + 3 * k;
+					if (!withinBreakingDist(dx, noteY - 1, dz) || !withinBreakingDist(dx, noteY, dz) || !withinBreakingDist(dx, noteY + 1, dz)) break;
+					if (k == 0 && dx == 0 && dz == 0) continue;
+					spots.add(new int[]{dx, noteY, dz, noteY - 1});
 				}
 			}
 		}
-		Comparator<NoNbtSlot> closestFirst = Comparator.comparingInt(slot -> {
-			int dx = slot.note().getX() - position.getX();
-			int dz = slot.note().getZ() - position.getZ();
-			return dx * dx + dz * dz;
-		});
-		lower.sort(closestFirst);
-		upper.sort(closestFirst);
-		List<NoNbtSlot> slots = new ArrayList<>(lower);
-		slots.addAll(upper);
+		for (int[] spot : spots) {
+			BlockPos note = position.offset(spot[0], spot[1], spot[2]);
+			airNeeded.add(note.above());
+			used.add(note);
+			used.add(position.offset(spot[0], spot[3], spot[2]));
+		}
+		List<NoNbtSlot> slots = new ArrayList<>();
+		for (int[] spot : spots) {
+			BlockPos note = position.offset(spot[0], spot[1], spot[2]);
+			BlockPos base = position.offset(spot[0], spot[3], spot[2]);
+			BlockPos support = base.below();
+			boolean snareOk = withinBreakingDist(spot[0], spot[3] - 1, spot[2]) && !airNeeded.contains(support) && !used.contains(support);
+			slots.add(new NoNbtSlot(note, base, snareOk));
+		}
+		// Closest to your eyes first
+		slots.sort(Comparator.comparingDouble(slot -> {
+			double dx = slot.note().getX() + 0.5 - (position.getX() + 0.5);
+			double dy = slot.note().getY() + 0.5 - (position.getY() + 1.62);
+			double dz = slot.note().getZ() + 0.5 - (position.getZ() + 0.5);
+			return dx * dx + dy * dy + dz * dz;
+		}));
 		return slots;
 	}
 
@@ -740,7 +770,8 @@ public class Stage {
 	boolean withinBreakingDist(int dx, int dy, int dz) {
 		double dy1 = dy + 0.5 - 1.62; // Standing eye height
 		double dy2 = dy + 0.5 - 1.27; // Crouching eye height
-		return dx*dx + dy1*dy1 + dz*dz < 5.99999*5.99999 && dx*dx + dy2*dy2 + dz*dz < 5.99999*5.99999;
+		double r = reach - 0.00001;
+		return dx*dx + dy1*dy1 + dz*dz < r*r && dx*dx + dy2*dy2 + dz*dz < r*r;
 	}
 
 	public boolean nothingToBuild() {
