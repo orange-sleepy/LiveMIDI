@@ -48,6 +48,18 @@ public final class NoNbtBlocks {
         return instrumentId >= 0 && instrumentId < INSTRUMENT_COUNT ? bases[instrumentId] : null;
     }
 
+    /**
+     * How far from your eyes (to a block's center) the stage can go. The server accepts block clicks up to
+     * the player's block interaction range + 1, and that range is 0.5 shorter in survival, where songs play.
+     * Vanilla gives 6, like the classic stages. Servers that give more reach get a bigger no-NBT stage.
+     */
+    public static double stageReach() {
+        var player = com.github.hhhzzzsss.songplayer.SongPlayer.MC.player;
+        double range = player.blockInteractionRange();
+        if (player.isCreative()) range -= 0.5;
+        return range + 1.5;
+    }
+
     /** Sand and gravel fall when there is nothing under them. */
     public static boolean falls(Block block) {
         return block instanceof FallingBlock;

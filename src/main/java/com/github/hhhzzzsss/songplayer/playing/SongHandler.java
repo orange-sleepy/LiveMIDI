@@ -1119,7 +1119,9 @@ public class SongHandler {
     private double breakAllowance = 0.0;
     // Called every tick where block breaking is being handled
     private void incrementBreakAllowance() {
-        breakAllowance += Config.getConfig().breakSpeed / 20.0;
+        double perTick = Config.getConfig().breakSpeed / 20.0;
+        // Never save up more than about one tick, or a long wait would send a burst of packets all at once
+        breakAllowance = Math.min(breakAllowance + perTick, Math.max(1.0, perTick));
     }
     // If there is enough breakAllowance, decrement breakAllowance and return true. Otherwise, return false.
     private boolean consumeBreakAllowance() {
@@ -1135,7 +1137,9 @@ public class SongHandler {
     private double placeAllowance = 0.0;
     // Called every tick where block placement are being handled
     private void incrementPlaceAllowance() {
-        placeAllowance += Config.getConfig().placeSpeed / 20.0;
+        double perTick = Config.getConfig().placeSpeed / 20.0;
+        // Never save up more than about one tick, or a long wait would send a burst of packets all at once
+        placeAllowance = Math.min(placeAllowance + perTick, Math.max(1.0, perTick));
     }
     // If there is enough placeAllowance, decrement placeAllowance and return true. Otherwise, return false.
     private boolean consumePlaceAllowance() {
