@@ -37,9 +37,11 @@ jobs:
           path: |
             build/libs/*.jar
             ${{ steps.props.outputs.loader }}/build/libs/*.jar
-      - name: install a virtual screen
-        run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-utils
-          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render" glxinfo -B | head -n 20
+      - name: install a virtual screen with software OpenGL
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-utils
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render" glxinfo -B
       - name: start the fabric game
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
