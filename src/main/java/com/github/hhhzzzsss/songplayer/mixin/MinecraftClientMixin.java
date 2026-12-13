@@ -31,6 +31,11 @@ public class MinecraftClientMixin {
 	@Shadow
 	private int rightClickDelay;
 
+	@Inject(at = @At("TAIL"), method = "<init>")
+	private void onCreated(CallbackInfo ci) {
+		SongPlayer.MC = (Minecraft) (Object) this;
+	}
+
 	@Inject(at = @At("HEAD"), method = "runTick(Z)V")
 	public void onRender(boolean tick, CallbackInfo ci) {
 		if (SongPlayer.MC.level != null && SongPlayer.MC.player != null && SongPlayer.MC.gameMode != null) {
