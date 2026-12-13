@@ -60,6 +60,11 @@ public final class NoNbtBlocks {
         return range + 1.5;
     }
 
+    /** False under the bottom or over the top of the world, where nothing can be placed. */
+    public static boolean insideWorld(BlockPos pos) {
+        return !com.github.hhhzzzsss.songplayer.SongPlayer.MC.level.isOutsideBuildHeight(pos);
+    }
+
     /** Sand and gravel fall when there is nothing under them. */
     public static boolean falls(Block block) {
         return block instanceof FallingBlock;
