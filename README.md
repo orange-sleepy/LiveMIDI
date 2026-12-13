@@ -7,8 +7,8 @@ LiveMIDI is a client-side Fabric mod for Minecraft. Plug in a MIDI keyboard or s
 ## Features
 
 - **Live MIDI input**: play any MIDI keyboard, synth or drum pad in real time, with any General MIDI instrument, transpose, keyboard split, sustain pedal, metronome and recording to a MIDI file
-- **Song playback**: play `.mid` and `.nbs` files from your `songs` folder, with search, favorites, history and random play (26.3 and newer)
-- **Good sounding songs**: sustained long notes, no missing notes, a smart limit on simultaneous sounds and copper trumpets for brass (26.3 and newer)
+- **Song playback**: play `.mid` and `.nbs` files from your `songs` folder, with search, favorites, history and random play (26.1 and newer)
+- **Good sounding songs**: sustained long notes, no missing notes, a smart limit on simultaneous sounds and copper trumpets for brass (26.1 and newer)
 - **Auto stage building** in `default`, `wide` or `spherical` shapes
 - **Fake player**, rotation and swing animation, flying through the stage
 - **Settings** with `$settings` or in Mod Menu, and a packet limit for strict servers
@@ -18,6 +18,8 @@ LiveMIDI is a client-side Fabric mod for Minecraft. Plug in a MIDI keyboard or s
 | Minecraft | LiveMIDI | Download | Source |
 |---|---|---|---|
 | 26.3 | 2.0.0 | [livemidi-26.3.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/26.3) | [26.3 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.3) |
+| 26.2 | 2.0.0 | [livemidi-26.2.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/26.2) | [26.2 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.2) |
+| 26.1 | 2.0.0 | [livemidi-26.1.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/26.1) | [26.1 branch](https://github.com/orange-sleepy/LiveMIDI/tree/26.1) |
 | 1.21.10 | 1.0.0 | [livemidi-1.21.10.jar](https://github.com/orange-sleepy/LiveMIDI/releases/tag/1.21.10) | [1.21.10 branch](https://github.com/orange-sleepy/LiveMIDI/tree/1.21.10) |
 
 Version 2.0.0 also plays songs and adds all the sound quality features. Version 1.0.0 only plays live MIDI input.
@@ -28,7 +30,7 @@ Version 2.0.0 also plays songs and adds all the sound quality features. Version 
 2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and LiveMIDI (from the table above or [Modrinth](https://modrinth.com/mod/livemidi)) and put them in your `mods` folder.
 3. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) to change the settings from a menu.
 
-## Quick start (26.3)
+## Quick start (26.x)
 
 1. Plug in your MIDI keyboard or synth.
 2. Stand in an open area and type `$liveMidi` in the chat. LiveMIDI builds the noteblocks around you, then you can play.
@@ -46,13 +48,13 @@ cd LiveMIDI
 ./gradlew build
 ```
 
-The jar is in `build/libs/`. Version 26.3 needs a Java 25 JDK.
+The jar is in `build/libs/`. Versions 26.x need a Java 25 JDK.
 
 ## Credits
 
 - **Orangeness**: creator and maintainer
 - **Harry Zhou** ([hhhzzzsss](https://github.com/hhhzzzsss)) and the contributors of [SongPlayer](https://github.com/hhhzzzsss/SongPlayer): the original mod LiveMIDI is based on
-- **[AidenRTRRgfdm](https://github.com/AidenRTRRgfdm/SongPlayer)** and **[jbm11208](https://github.com/jbm11208/SongPlayer)**: fixes and features from their SongPlayer forks, used in 26.3
+- **[AidenRTRRgfdm](https://github.com/AidenRTRRgfdm/SongPlayer)** and **[jbm11208](https://github.com/jbm11208/SongPlayer)**: fixes and features from their SongPlayer forks, used in 26.x
 - **Sk8kman and Lizard16**: the spherical stage design
 
 ## License
