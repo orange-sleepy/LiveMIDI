@@ -1,10 +1,7 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
-
+# Builds the Fabric jar and the NeoForge/Forge jar of this branch, then starts both games
+# without a screen to check that LiveMIDI loads and that every mixin applies.
 name: build
-on: [pull_request, push]
+on: [pull_request, push, workflow_dispatch]
 
 jobs:
   build:
@@ -14,17 +11,48 @@ jobs:
         uses: actions/checkout@v6
       - name: validate gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
+      - name: read versions
+        id: props
+        run: |
+          echo "java=$(grep -E '^\s*java_version' gradle.properties | cut -d= -f2 | tr -d ' \t\r')" >> "$GITHUB_OUTPUT"
+          echo "mc=$(grep -E '^\s*minecraft_version' gradle.properties | cut -d= -f2 | tr -d ' \t\r')" >> "$GITHUB_OUTPUT"
+          if [ -d neoforge ]; then echo "loader=neoforge" >> "$GITHUB_OUTPUT"; else echo "loader=forge" >> "$GITHUB_OUTPUT"; fi
       - name: setup jdk
         uses: actions/setup-java@v5
         with:
-          java-version: '25'
-          distribution: 'microsoft'
+          java-version: ${{ steps.props.outputs.java }}
+          distribution: 'temurin'
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: build
+      - name: build fabric
         run: ./gradlew build
+      - name: build ${{ steps.props.outputs.loader }}
+        run: ./gradlew -p ${{ steps.props.outputs.loader }} build
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Artifacts
-          path: build/libs/
+          name: livemidi-${{ steps.props.outputs.mc }}
+          path: |
+            build/libs/*.jar
+            ${{ steps.props.outputs.loader }}/build/libs/*.jar
+      - name: install a virtual screen
+        run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri
+      - name: start the fabric game
+        run: |
+          LIVEMIDI_CI_TEST=1 timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient > fabric-run.log 2>&1 || true
+          grep -E "LIVEMIDI_CI_(OK|FAIL)" fabric-run.log || { tail -n 150 fabric-run.log; exit 1; }
+          grep -q LIVEMIDI_CI_OK fabric-run.log || { tail -n 150 fabric-run.log; exit 1; }
+      - name: start the ${{ steps.props.outputs.loader }} game
+        run: |
+          LIVEMIDI_CI_TEST=1 timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew -p ${{ steps.props.outputs.loader }} runClient > loader-run.log 2>&1 || true
+          grep -E "LIVEMIDI_CI_(OK|FAIL)" loader-run.log || { tail -n 150 loader-run.log; exit 1; }
+          grep -q LIVEMIDI_CI_OK loader-run.log || { tail -n 150 loader-run.log; exit 1; }
+      - name: keep the game logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: run-logs-${{ steps.props.outputs.mc }}
+          path: '*-run.log'
+          if-no-files-found: ignore
