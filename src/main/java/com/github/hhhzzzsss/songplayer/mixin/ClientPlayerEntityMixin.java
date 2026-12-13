@@ -9,19 +9,18 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import net.minecraft.network.chat.Component;
 
 @Mixin(LocalPlayer.class)
 public class ClientPlayerEntityMixin {
-    // In 1.19.2 chat messages are sent by LocalPlayer.chatSigned
-    @Inject(at = @At("HEAD"), method = "chatSigned(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)V", cancellable = true)
-    private void onSendChatMessage(String content, Component preview, CallbackInfo ci) {
+    // In 1.18.2 chat messages are sent by LocalPlayer.chat
+    @Inject(at = @At("HEAD"), method = "chat(Ljava/lang/String;)V", cancellable = true)
+    private void onSendChatMessage(String content, CallbackInfo ci) {
         if (CommandProcessor.processChatMessage(content)) {
             ci.cancel();
         }
     }
 
-    // Vanilla, Fabric and Forge 1.19.2 read Abilities.mayfly here
+    // Vanilla, Fabric and Forge 1.18.2 read Abilities.mayfly here
     @ModifyExpressionValue(method = "aiStep()V", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Abilities;mayfly:Z", opcode = Opcodes.GETFIELD), require = 0)
     private boolean getAllowFlying(boolean allowFlying) {
         return allowFlyingWhilePlaying(allowFlying);

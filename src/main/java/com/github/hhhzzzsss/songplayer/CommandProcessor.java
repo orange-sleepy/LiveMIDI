@@ -1,5 +1,7 @@
 package com.github.hhhzzzsss.songplayer;
 
+import net.minecraft.network.chat.TextComponent;
+
 import com.github.hhhzzzsss.songplayer.item.SongItemCreatorThread;
 import com.github.hhhzzzsss.songplayer.item.SongItemUtils;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
@@ -1341,7 +1343,7 @@ public class CommandProcessor {
 				if (first.equals("split") && wordCount == 3) {
 					for (int i = 0; i < 128; i++) {
 						String slug = com.github.hhhzzzsss.songplayer.playing.LiveMidi.slug(com.github.hhhzzzsss.songplayer.playing.LiveMidi.PROGRAM_NAMES[i]);
-						if (slug.contains(q)) builder.suggest(slug, Component.literal("Left hand instrument " + i + ": " + com.github.hhhzzzsss.songplayer.playing.LiveMidi.PROGRAM_NAMES[i]));
+						if (slug.contains(q)) builder.suggest(slug, new TextComponent("Left hand instrument " + i + ": " + com.github.hhhzzzsss.songplayer.playing.LiveMidi.PROGRAM_NAMES[i]));
 					}
 				}
 				for (String v : values) if (v.toLowerCase(Locale.ROOT).startsWith(word.toLowerCase(Locale.ROOT))) builder.suggest(v);
@@ -1352,7 +1354,7 @@ public class CommandProcessor {
 				for (javax.sound.midi.MidiDevice.Info info : com.github.hhhzzzsss.songplayer.playing.LiveMidi.listInputs()) {
 					String slug = com.github.hhhzzzsss.songplayer.playing.LiveMidi.deviceSlug(info);
 					if (slug.contains(q)) {
-						builder.suggest(slug, Component.literal("MIDI device: " + com.github.hhhzzzsss.songplayer.playing.LiveMidi.describe(info)));
+						builder.suggest(slug, new TextComponent("MIDI device: " + com.github.hhhzzzsss.songplayer.playing.LiveMidi.describe(info)));
 					}
 				}
 			}
@@ -1360,7 +1362,7 @@ public class CommandProcessor {
 				for (int i = 0; i < 128; i++) {
 					String slug = com.github.hhhzzzsss.songplayer.playing.LiveMidi.slug(com.github.hhhzzzsss.songplayer.playing.LiveMidi.PROGRAM_NAMES[i]);
 					if (slug.contains(q) || Integer.toString(i).equals(word)) {
-						builder.suggest(slug, Component.literal("Instrument " + i + ": " + com.github.hhhzzzsss.songplayer.playing.LiveMidi.PROGRAM_NAMES[i]
+						builder.suggest(slug, new TextComponent("Instrument " + i + ": " + com.github.hhhzzzsss.songplayer.playing.LiveMidi.PROGRAM_NAMES[i]
 								+ " (noteblocks: " + com.github.hhhzzzsss.songplayer.playing.LiveMidi.noteblockInstruments(i) + ")"));
 					}
 				}
@@ -1633,12 +1635,12 @@ public class CommandProcessor {
 			boolean off = value.equals("off");
 			// Clicking a switch flips it, clicking a number puts the command in the chat box
 			String clickCommand = st.isBoolean() ? cmd + (off ? "on" : "off") : cmd;
-			Util.showChatMessage(Component.literal("  ")
-					.append(Component.literal(st.name()).setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA)
+			Util.showChatMessage(new TextComponent("  ")
+					.append(new TextComponent(st.name()).setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA)
 							.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, clickCommand))
-							.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click, then press Enter: " + clickCommand)))))
-					.append(Component.literal(" " + value).withStyle(off ? ChatFormatting.RED : ChatFormatting.GREEN))
-					.append(Component.literal("  " + st.description()).withStyle(ChatFormatting.GRAY)));
+							.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new TextComponent("Click, then press Enter: " + clickCommand)))))
+					.append(new TextComponent(" " + value).withStyle(off ? ChatFormatting.RED : ChatFormatting.GREEN))
+					.append(new TextComponent("  " + st.description()).withStyle(ChatFormatting.GRAY)));
 		}
 
 		public CompletableFuture<Suggestions> getSuggestions(String args, SuggestionsBuilder suggestionsBuilder) {
@@ -1946,16 +1948,16 @@ public class CommandProcessor {
 					);
 					Util.showChatMessage("§6You must be within §33 §6blocks of the center of your stage to start cleanup.");
 					MutableComponent coordText = Util.joinTexts(null,
-							Component.literal("This is at ").setStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)),
-							Component.literal(coordStr).setStyle(
+							new TextComponent("This is at ").setStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)),
+							new TextComponent(coordStr).setStyle(
 									Style.EMPTY
 											.withColor(ChatFormatting.DARK_AQUA)
 											.withUnderlined(true)
 											.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, coordStr))
-											.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Copy \"" + coordStr + "\"")))
+											.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new TextComponent("Copy \"" + coordStr + "\"")))
 							),
-							Component.literal(" in world ").setStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)),
-							Component.literal(lastStage.worldName).setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA))
+							new TextComponent(" in world ").setStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)),
+							new TextComponent(lastStage.worldName).setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA))
 					);
 					Util.showChatMessage(coordText);
 					return true;

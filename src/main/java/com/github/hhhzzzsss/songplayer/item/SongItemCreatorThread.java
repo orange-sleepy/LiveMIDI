@@ -1,5 +1,7 @@
 package com.github.hhhzzzsss.songplayer.item;
 
+import net.minecraft.network.chat.TextComponent;
+
 import com.github.hhhzzzsss.songplayer.SongPlayer;
 import com.github.hhhzzzsss.songplayer.Util;
 import com.github.hhhzzzsss.songplayer.conversion.SPConverter;
@@ -50,7 +52,7 @@ public class SongItemCreatorThread extends SongLoaderThread {
             newStack = SongItemUtils.createSongItem(newStack, songData, filename, song.name);
             SongPlayer.MC.player.getInventory().setItem(slotId, newStack);
             SongPlayer.MC.gameMode.handleCreativeModeItemAdd(SongPlayer.MC.player.getItemInHand(InteractionHand.MAIN_HAND), 36 + slotId);
-            Util.showChatMessage(Component.literal("§6Successfully assigned song data to §3").append(newStack.getHoverName()));
+            Util.showChatMessage(new TextComponent("§6Successfully assigned song data to §3").append(newStack.getHoverName()));
         });
     }
 }

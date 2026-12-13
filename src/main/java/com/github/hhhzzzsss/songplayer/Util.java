@@ -1,5 +1,7 @@
 package com.github.hhhzzzsss.songplayer;
 
+import net.minecraft.network.chat.TextComponent;
+
 import static com.github.hhhzzzsss.songplayer.SongPlayer.MC;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -7,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelResource;
@@ -173,10 +174,10 @@ public class Util {
         showChatMessage(header);
         for (String name : names) {
             String full = Config.getConfig().prefix + command + " " + name;
-            showChatMessage(Component.literal("  ").append(Component.literal(name).setStyle(Style.EMPTY
+            showChatMessage(new TextComponent("  ").append(new TextComponent(name).setStyle(Style.EMPTY
                     .withColor(net.minecraft.ChatFormatting.DARK_AQUA)
                     .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, full))
-                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Click, then press Enter: " + full))))));
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, new TextComponent("Click, then press Enter: " + full))))));
         }
     }
 
@@ -190,10 +191,10 @@ public class Util {
         showChatMessage("§6" + all.size() + " songs, click one (or type part of a name to search):");
         for (com.github.hhhzzzsss.songplayer.song.SongSearch.Candidate c : all) {
             String full = Config.getConfig().prefix + command + " " + c.relativeName;
-            showChatMessage(Component.literal("  ").append(Component.literal(c.relativeName).setStyle(Style.EMPTY
+            showChatMessage(new TextComponent("  ").append(new TextComponent(c.relativeName).setStyle(Style.EMPTY
                     .withColor(net.minecraft.ChatFormatting.DARK_AQUA)
                     .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, full))
-                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Click, then press Enter: " + full))))));
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, new TextComponent("Click, then press Enter: " + full))))));
         }
     }
 
@@ -202,11 +203,11 @@ public class Util {
         showChatMessage("§6Several songs match §3\"" + query + "\"§6, click one:");
         for (com.github.hhhzzzsss.songplayer.song.SongSearch.Candidate c : candidates) {
             String full = Config.getConfig().prefix + command + " " + c.relativeName;
-            showChatMessage(Component.literal("  ").append(Component.literal(c.relativeName).setStyle(Style.EMPTY
+            showChatMessage(new TextComponent("  ").append(new TextComponent(c.relativeName).setStyle(Style.EMPTY
                     .withColor(net.minecraft.ChatFormatting.DARK_AQUA)
                     .withUnderlined(true)
                     .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, full))
-                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Click, then press Enter: " + full))))));
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, new TextComponent("Click, then press Enter: " + full))))));
         }
     }
 
@@ -267,7 +268,7 @@ public class Util {
     // Component
 
     public static MutableComponent getStyledText(String str, Style style) {
-        MutableComponent text = MutableComponent.create(new LiteralContents(str));
+        MutableComponent text = new TextComponent(str);
         text.setStyle(style);
         return text;
     }
@@ -286,7 +287,7 @@ public class Util {
 
     public static MutableComponent joinTexts(MutableComponent base, Component... children) {
         if (base == null) {
-            base = Component.empty();
+            base = new TextComponent("");
         }
         for (Component child : children) {
             base.append(child);
@@ -307,7 +308,7 @@ public class Util {
 
     // Chat
     public static void showChatMessage(String message) {
-        MC.player.displayClientMessage(Component.literal(message), false);
+        MC.player.displayClientMessage(new TextComponent(message), false);
     }
 
     public static void showChatMessage(Component text) {
@@ -315,13 +316,11 @@ public class Util {
     }
 
     public static void sendChatMessage(String message) {
-        MC.player.chatSigned(message, null);
+        MC.player.chat(message);
     }
 
     public static void sendCommand(String command) {
-        if (!MC.player.commandUnsigned(command)) {
-            MC.player.commandSigned(command, null);
-        }
+        MC.player.chat("/" + command);
     }
 
 }

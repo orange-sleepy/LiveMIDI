@@ -1,5 +1,7 @@
 package com.github.hhhzzzsss.songplayer.playing;
 
+import net.minecraft.network.chat.TextComponent;
+
 import com.github.hhhzzzsss.songplayer.Config;
 import com.github.hhhzzzsss.songplayer.FakePlayerEntity;
 import com.github.hhhzzzsss.songplayer.SongPlayer;
@@ -483,20 +485,20 @@ public class SongHandler {
         }
     }
     private void setBuildProgressDisplay() {
-        MutableComponent buildText = Component.empty()
-                .append(Component.literal("Building noteblocks | " ).withStyle(ChatFormatting.GOLD))
-                .append(Component.literal((stage.totalMissingNotes - stage.missingNotes.size()) + "/" + stage.totalMissingNotes).withStyle(ChatFormatting.DARK_AQUA));
-        MutableComponent playlistText = Component.empty();
+        MutableComponent buildText = new TextComponent("")
+                .append(new TextComponent("Building noteblocks | " ).withStyle(ChatFormatting.GOLD))
+                .append(new TextComponent((stage.totalMissingNotes - stage.missingNotes.size()) + "/" + stage.totalMissingNotes).withStyle(ChatFormatting.DARK_AQUA));
+        MutableComponent playlistText = new TextComponent("");
         if (currentPlaylist != null && currentPlaylist.loaded) {
-            playlistText = playlistText.append(Component.literal("Playlist: ").withStyle(ChatFormatting.GOLD))
-                    .append(Component.literal(currentPlaylist.name).withStyle(ChatFormatting.BLUE))
-                    .append(Component.literal(" | ").withStyle(ChatFormatting.GOLD))
-                    .append(Component.literal(String.format(" (%s/%s)", currentPlaylist.songNumber, currentPlaylist.songs.size())).withStyle(ChatFormatting.DARK_AQUA));
+            playlistText = playlistText.append(new TextComponent("Playlist: ").withStyle(ChatFormatting.GOLD))
+                    .append(new TextComponent(currentPlaylist.name).withStyle(ChatFormatting.BLUE))
+                    .append(new TextComponent(" | ").withStyle(ChatFormatting.GOLD))
+                    .append(new TextComponent(String.format(" (%s/%s)", currentPlaylist.songNumber, currentPlaylist.songs.size())).withStyle(ChatFormatting.DARK_AQUA));
             if (currentPlaylist.loop) {
-                playlistText.append(Component.literal(" | Looping").withStyle(ChatFormatting.GOLD));
+                playlistText.append(new TextComponent(" | Looping").withStyle(ChatFormatting.GOLD));
             }
             if (currentPlaylist.shuffle) {
-                playlistText.append(Component.literal(" | Shuffled").withStyle(ChatFormatting.GOLD));
+                playlistText.append(new TextComponent(" | Shuffled").withStyle(ChatFormatting.GOLD));
             }
         }
         ProgressDisplay.getInstance().setText(buildText, playlistText);
@@ -580,42 +582,42 @@ public class SongHandler {
     }
     private void setPlayProgressDisplay() {
         if (LiveMidi.isLiveSong(currentSong)) {
-            MutableComponent liveText = Component.empty()
-                    .append(Component.literal("Live: ").withStyle(ChatFormatting.GOLD))
-                    .append(Component.literal(currentSong.name.replaceFirst("^Live MIDI: ", "")).withStyle(ChatFormatting.BLUE))
-                    .append(Component.literal(" | ").withStyle(ChatFormatting.GOLD))
-                    .append(Component.literal(LiveMidi.notesReceived + " notes").withStyle(ChatFormatting.DARK_AQUA));
+            MutableComponent liveText = new TextComponent("")
+                    .append(new TextComponent("Live: ").withStyle(ChatFormatting.GOLD))
+                    .append(new TextComponent(currentSong.name.replaceFirst("^Live MIDI: ", "")).withStyle(ChatFormatting.BLUE))
+                    .append(new TextComponent(" | ").withStyle(ChatFormatting.GOLD))
+                    .append(new TextComponent(LiveMidi.notesReceived + " notes").withStyle(ChatFormatting.DARK_AQUA));
             if (LiveMidi.notesMissing > 0) {
-                liveText.append(Component.literal(" (" + LiveMidi.notesMissing + " out of range)").withStyle(ChatFormatting.RED));
+                liveText.append(new TextComponent(" (" + LiveMidi.notesMissing + " out of range)").withStyle(ChatFormatting.RED));
             }
-            ProgressDisplay.getInstance().setText(liveText, Component.empty());
+            ProgressDisplay.getInstance().setText(liveText, new TextComponent(""));
             return;
         }
         long currentTime = Math.min(currentSong.time, currentSong.length);
         long totalTime = currentSong.length;
-        MutableComponent songText = Component.empty()
-                .append(Component.literal("Now playing: ").withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(currentSong.name).withStyle(ChatFormatting.BLUE))
-                .append(Component.literal(" | ").withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(String.format("%s/%s", Util.formatTime(currentTime), Util.formatTime(totalTime))).withStyle(ChatFormatting.DARK_AQUA));
+        MutableComponent songText = new TextComponent("")
+                .append(new TextComponent("Now playing: ").withStyle(ChatFormatting.GOLD))
+                .append(new TextComponent(currentSong.name).withStyle(ChatFormatting.BLUE))
+                .append(new TextComponent(" | ").withStyle(ChatFormatting.GOLD))
+                .append(new TextComponent(String.format("%s/%s", Util.formatTime(currentTime), Util.formatTime(totalTime))).withStyle(ChatFormatting.DARK_AQUA));
         if (currentSong.looping) {
             if (currentSong.loopCount > 0) {
-                songText.append(Component.literal(String.format(" | Loop (%d/%d)", currentSong.currentLoop, currentSong.loopCount)).withStyle(ChatFormatting.GOLD));
+                songText.append(new TextComponent(String.format(" | Loop (%d/%d)", currentSong.currentLoop, currentSong.loopCount)).withStyle(ChatFormatting.GOLD));
             } else {
-                songText.append(Component.literal(" | Looping enabled").withStyle(ChatFormatting.GOLD));
+                songText.append(new TextComponent(" | Looping enabled").withStyle(ChatFormatting.GOLD));
             }
         }
-        MutableComponent playlistText = Component.empty();
+        MutableComponent playlistText = new TextComponent("");
         if (currentPlaylist != null && currentPlaylist.loaded) {
-            playlistText = playlistText.append(Component.literal("Playlist: ").withStyle(ChatFormatting.GOLD))
-                    .append(Component.literal(currentPlaylist.name).withStyle(ChatFormatting.BLUE))
-                    .append(Component.literal(" | ").withStyle(ChatFormatting.GOLD))
-                    .append(Component.literal(String.format(" (%s/%s)", currentPlaylist.songNumber, currentPlaylist.songs.size())).withStyle(ChatFormatting.DARK_AQUA));
+            playlistText = playlistText.append(new TextComponent("Playlist: ").withStyle(ChatFormatting.GOLD))
+                    .append(new TextComponent(currentPlaylist.name).withStyle(ChatFormatting.BLUE))
+                    .append(new TextComponent(" | ").withStyle(ChatFormatting.GOLD))
+                    .append(new TextComponent(String.format(" (%s/%s)", currentPlaylist.songNumber, currentPlaylist.songs.size())).withStyle(ChatFormatting.DARK_AQUA));
             if (currentPlaylist.loop) {
-                playlistText.append(Component.literal(" | Looping").withStyle(ChatFormatting.GOLD));
+                playlistText.append(new TextComponent(" | Looping").withStyle(ChatFormatting.GOLD));
             }
             if (currentPlaylist.shuffle) {
-                playlistText.append(Component.literal(" | Shuffled").withStyle(ChatFormatting.GOLD));
+                playlistText.append(new TextComponent(" | Shuffled").withStyle(ChatFormatting.GOLD));
             }
         }
         ProgressDisplay.getInstance().setText(songText, playlistText);
@@ -825,10 +827,10 @@ public class SongHandler {
         }
     }
     private void setCleanupProgressDisplay() {
-        MutableComponent buildText = Component.empty()
-                .append(Component.literal("Rebuilding original blocks | " ).withStyle(ChatFormatting.GOLD))
-                .append(Component.literal((cleanupTotalBlocksToPlace - cleanupPlaceList.size()) + "/" + cleanupTotalBlocksToPlace).withStyle(ChatFormatting.DARK_AQUA));
-        ProgressDisplay.getInstance().setText(buildText, Component.empty());
+        MutableComponent buildText = new TextComponent("")
+                .append(new TextComponent("Rebuilding original blocks | " ).withStyle(ChatFormatting.GOLD))
+                .append(new TextComponent((cleanupTotalBlocksToPlace - cleanupPlaceList.size()) + "/" + cleanupTotalBlocksToPlace).withStyle(ChatFormatting.DARK_AQUA));
+        ProgressDisplay.getInstance().setText(buildText, new TextComponent(""));
     }
 
     // Resets all internal states like currentSong, and songQueue, which stops all actions
@@ -981,7 +983,7 @@ public class SongHandler {
         fy += bp.getY();
         fz += bp.getZ();
         doRotateIfNeeded(fx, fy, fz);
-        SongPlayer.MC.gameMode.useItemOn(SongPlayer.MC.player, InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(fx, fy, fz), Direction.UP, bp, false));
+        SongPlayer.MC.gameMode.useItemOn(SongPlayer.MC.player, SongPlayer.MC.level, InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(fx, fy, fz), Direction.UP, bp, false));
         doSwingIfNeeded();
     }
     private void attackBlock(BlockPos bp) {

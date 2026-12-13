@@ -1,5 +1,7 @@
 package com.github.hhhzzzsss.songplayer.item;
 
+import net.minecraft.network.chat.TextComponent;
+
 import com.github.hhhzzzsss.songplayer.Util;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
 import net.minecraft.client.gui.components.MultiLineLabel;
@@ -19,11 +21,11 @@ public class SongItemConfirmationScreen extends Screen {
     private MultiLineLabel loadedText;
     private boolean loaded = false;
 
-    private static final Component CONFIRM = Component.literal("Play");
-    private static final Component CANCEL = Component.literal("Cancel");
+    private static final Component CONFIRM = new TextComponent("Play");
+    private static final Component CANCEL = new TextComponent("Cancel");
 
     public SongItemConfirmationScreen(ItemStack stack) throws IOException, IllegalArgumentException {
-        super(Component.literal("Use song item"));
+        super(new TextComponent("Use song item"));
         this.stack = stack;
         this.loaderThread = new SongItemLoaderThread(stack);
         this.loaderThread.start();
@@ -33,7 +35,7 @@ public class SongItemConfirmationScreen extends Screen {
     protected void init() {
         super.init();
         String unloadedMessage = "§7Loading song...";
-        this.unloadedText = MultiLineLabel.create(this.font, Component.literal(unloadedMessage));
+        this.unloadedText = MultiLineLabel.create(this.font, new TextComponent(unloadedMessage));
     }
 
     private void addButtons(int y) {
@@ -67,7 +69,7 @@ public class SongItemConfirmationScreen extends Screen {
                         String.format("§7Max notes per second: %s%d", getNumberColor(loaderThread.maxNotesPerSecond), loaderThread.maxNotesPerSecond),
                         String.format("§7Avg notes per second: %s%.2f", getNumberColor(loaderThread.avgNotesPerSecond), loaderThread.avgNotesPerSecond),
                 };
-                Component[] messageList = Arrays.stream(loadedMessages).map(Component::literal).toArray(Component[]::new);
+                Component[] messageList = Arrays.stream(loadedMessages).map(TextComponent::new).toArray(Component[]::new);
                 this.loadedText = MultiLineLabel.create(this.font, messageList);
 
                 int loadedTextHeight = this.loadedText.getLineCount() * this.font.lineHeight;

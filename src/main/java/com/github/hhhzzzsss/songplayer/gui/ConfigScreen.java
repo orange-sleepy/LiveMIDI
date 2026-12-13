@@ -1,5 +1,7 @@
 package com.github.hhhzzzsss.songplayer.gui;
 
+import net.minecraft.network.chat.TextComponent;
+
 import com.github.hhhzzzsss.songplayer.Config;
 import com.github.hhhzzzsss.songplayer.playing.Stage;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,7 +33,7 @@ public class ConfigScreen extends Screen {
     private record Label(String text, int x, int y) {}
 
     public ConfigScreen(Screen parent) {
-        super(Component.literal("LiveMIDI settings"));
+        super(new TextComponent("LiveMIDI settings"));
         this.parent = parent;
     }
 
@@ -62,10 +64,10 @@ public class ConfigScreen extends Screen {
 
         y += ROW_HEIGHT + 16;
         labels.add(new Label("§6Playing", left, y - 12));
-        CycleButton<Stage.StageType> stageType = CycleButton.builder((Stage.StageType t) -> Component.literal(t.name().toLowerCase()))
+        CycleButton<Stage.StageType> stageType = CycleButton.builder((Stage.StageType t) -> new TextComponent(t.name().toLowerCase()))
                 .withValues(Stage.StageType.values())
                 .withInitialValue(c.stageType)
-                .create(0, 0, COLUMN_WIDTH, 20, Component.literal("Stage"), (button, value) -> c.stageType = value);
+                .create(0, 0, COLUMN_WIDTH, 20, new TextComponent("Stage"), (button, value) -> c.stageType = value);
         place(stageType, left, y, "Shape of the noteblock stage. Wide and spherical hold more noteblocks");
         toggle(right, y, "Auto cleanup", c.autoCleanup, v -> c.autoCleanup = v,
                 "Puts the original blocks back after a song");
@@ -89,7 +91,7 @@ public class ConfigScreen extends Screen {
     }
 
     private void toggle(int x, int y, String name, boolean value, Consumer<Boolean> setter, String tooltip) {
-        CycleButton<Boolean> button = CycleButton.onOffBuilder(value).create(0, 0, COLUMN_WIDTH, 20, Component.literal(name), (b, v) -> setter.accept(v));
+        CycleButton<Boolean> button = CycleButton.onOffBuilder(value).create(0, 0, COLUMN_WIDTH, 20, new TextComponent(name), (b, v) -> setter.accept(v));
         place(button, x, y, tooltip);
     }
 
@@ -102,7 +104,7 @@ public class ConfigScreen extends Screen {
             label = label.substring(0, label.length() - (label.endsWith("...") ? 4 : 1)) + "...";
         }
         labels.add(new Label(label, x, y + 6));
-        EditBox box = new EditBox(font, x + COLUMN_WIDTH - boxWidth, y, boxWidth, 20, Component.literal(name));
+        EditBox box = new EditBox(font, x + COLUMN_WIDTH - boxWidth, y, boxWidth, 20, new TextComponent(name));
         box.setMaxLength(6);
         box.setValue(Integer.toString(value));
         box.setResponder(text -> {
@@ -112,7 +114,7 @@ public class ConfigScreen extends Screen {
             } catch (NumberFormatException ignored) {
             }
         });
-        tooltips.put(box, Component.literal(tooltip + " (" + min + "-" + max + ")"));
+        tooltips.put(box, new TextComponent(tooltip + " (" + min + "-" + max + ")"));
         addRenderableWidget(box);
     }
 
@@ -120,7 +122,7 @@ public class ConfigScreen extends Screen {
         widget.x = x;
         widget.y = y;
         widget.setWidth(COLUMN_WIDTH);
-        tooltips.put(widget, Component.literal(tooltip));
+        tooltips.put(widget, new TextComponent(tooltip));
         addRenderableWidget(widget);
     }
 

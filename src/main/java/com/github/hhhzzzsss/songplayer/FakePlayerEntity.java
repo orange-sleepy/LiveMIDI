@@ -23,7 +23,7 @@ public class FakePlayerEntity extends RemotePlayer {
 	ClientLevel world = SongPlayer.MC.level;
 	
 	public FakePlayerEntity() {
-		super(SongPlayer.MC.level, makeFakeProfile(), null);
+		super(SongPlayer.MC.level, makeFakeProfile());
 		
 		copyStagePosAndPlayerLook();
 		
@@ -78,7 +78,7 @@ public class FakePlayerEntity extends RemotePlayer {
 	private static GameProfile makeFakeProfile() {
 		GameProfile profile = new GameProfile(FAKE_PLAYER_UUID, SongPlayer.MC.player.getGameProfile().getName());
 		profile.getProperties().putAll(SongPlayer.MC.getProfileProperties());
-		PlayerInfo playerListEntry = new PlayerInfo(new ClientboundPlayerInfoPacket.PlayerUpdate(SongPlayer.MC.player.getGameProfile(), 0, GameType.SURVIVAL, null, null), null, false);
+		PlayerInfo playerListEntry = new PlayerInfo(new ClientboundPlayerInfoPacket.PlayerUpdate(SongPlayer.MC.player.getGameProfile(), 0, GameType.SURVIVAL, null));
 		((ClientPlayNetworkHandlerAccessor)SongPlayer.MC.getConnection()).getPlayerListEntries().put(FAKE_PLAYER_UUID, playerListEntry);
 		return profile;
 	}

@@ -1,5 +1,7 @@
 package com.github.hhhzzzsss.songplayer.playing;
 
+import net.minecraft.network.chat.TextComponent;
+
 import com.github.hhhzzzsss.songplayer.SongPlayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.GuiComponent;
@@ -18,8 +20,8 @@ public class ProgressDisplay {
     }
     private ProgressDisplay() {}
 
-    public MutableComponent topText = Component.empty();
-    public MutableComponent bottomText = Component.empty();
+    public MutableComponent topText = new TextComponent("");
+    public MutableComponent bottomText = new TextComponent("");
     public int fade = 0;
 
     public void setText(MutableComponent bottomText, MutableComponent topText) {

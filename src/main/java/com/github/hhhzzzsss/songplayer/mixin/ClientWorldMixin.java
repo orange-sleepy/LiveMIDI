@@ -16,8 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientLevel.class)
 public class ClientWorldMixin {
-    @Inject(at = @At("HEAD"), method = "setServerVerifiedBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)V", cancellable = true)
-    public void onHandleBlockUpdate(BlockPos pos, BlockState state, int flags, CallbackInfo ci) {
+    @Inject(at = @At("HEAD"), method = "setKnownState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V", cancellable = true)
+    public void onHandleBlockUpdate(BlockPos pos, BlockState state, CallbackInfo ci) {
         Stage stage = SongHandler.getInstance().stage;
         if (stage != null && !SongHandler.getInstance().building) {
             for (BlockPos nbp : stage.noteblockPositions.values()) {
