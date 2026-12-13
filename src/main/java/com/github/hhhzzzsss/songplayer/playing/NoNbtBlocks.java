@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * Everything that changes between Minecraft versions is in this class.
  */
 public final class NoNbtBlocks {
-    /** Instruments that exist in this Minecraft version (copper trumpets came in 26.1). */
-    public static final int INSTRUMENT_COUNT = 20;
+    /** Instruments that exist in this Minecraft version (no copper trumpets before 26.1). */
+    public static final int INSTRUMENT_COUNT = 16;
 
     /** Preferred block under the noteblock for each instrument, by Instrument id. */
     private static final String[] PREFERRED = {
@@ -51,13 +51,11 @@ public final class NoNbtBlocks {
     /**
      * How far from your eyes (to a block's center) the stage can go. The server accepts block clicks up to
      * the player's block interaction range + 1, and that range is 0.5 shorter in survival, where songs play.
-     * Vanilla gives 6, like the classic stages. Servers that give more reach get a bigger no-NBT stage.
+     * Vanilla gives 6, like the classic stages.
      */
     public static double stageReach() {
-        var player = com.github.hhhzzzsss.songplayer.SongPlayer.MC.player;
-        double range = player.blockInteractionRange();
-        if (player.isCreative()) range -= 0.5;
-        return range + 1.5;
+        // No reach attribute before 1.20.5: everyone has the vanilla reach
+        return 6.0;
     }
 
     /** False under the bottom or over the top of the world, where nothing can be placed. */
