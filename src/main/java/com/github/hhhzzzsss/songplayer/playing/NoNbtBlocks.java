@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * Everything that changes between Minecraft versions is in this class.
  */
 public final class NoNbtBlocks {
-    /** Instruments that exist in this Minecraft version (copper trumpets came in 26.1). */
-    public static final int INSTRUMENT_COUNT = 20;
+    /** Instruments that exist in this Minecraft version (no copper trumpets before 26.1). */
+    public static final int INSTRUMENT_COUNT = 16;
 
     /** Preferred block under the noteblock for each instrument, by Instrument id. */
     private static final String[] PREFERRED = {
