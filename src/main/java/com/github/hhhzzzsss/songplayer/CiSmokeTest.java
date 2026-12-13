@@ -23,7 +23,10 @@ public final class CiSmokeTest {
 			System.out.flush();
 			Runtime.getRuntime().halt(1);
 		}
-		if (!(screen instanceof TitleScreen)) return;
+		// A new game shows the accessibility screen once before the title screen
+		boolean loaded = screen instanceof TitleScreen
+				|| (screen != null && screen.getClass().getSimpleName().equals("AccessibilityOnboardingScreen"));
+		if (!loaded) return;
 		if (++titleScreenTicks < 40) return; // let the title screen settle for 2 seconds
 		try {
 			MixinEnvironment.getCurrentEnvironment().audit();
