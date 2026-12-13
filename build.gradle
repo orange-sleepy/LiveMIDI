@@ -1,6 +1,7 @@
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
+	id 'com.modrinth.minotaur' version '2.10.0'
 }
 
 version = "${project.mod_version}+${project.minecraft_version}"
@@ -85,4 +86,21 @@ publishing {
 		// The repositories here will be used for publishing your artifact, not for
 		// retrieving dependencies.
 	}
+}
+// Upload to Modrinth: ./gradlew modrinth
+// The token is read from the MODRINTH_TOKEN environment variable or modrinth_token in ~/.gradle/gradle.properties.
+modrinth {
+	token = System.getenv('MODRINTH_TOKEN') ?: project.findProperty('modrinth_token')
+	projectId = 'livemidi'
+	versionNumber = project.version
+	versionName = "LiveMIDI ${project.version}"
+	versionType = 'release'
+	uploadFile = tasks.findByName('remapJar') ?: tasks.jar
+	gameVersions = project.modrinth_game_versions.split(',').collect { it.trim() }
+	loaders = ['fabric', 'quilt']
+	changelog = rootProject.file('CHANGELOG.md').text
+	dependencies {
+		required.project 'fabric-api'
+	}
+	debugMode = project.hasProperty('modrinth_dry_run')
 }
