@@ -295,7 +295,7 @@ public class Util {
     // Server and World
 
     public static String getWorldName() {
-        return MC.level.dimension().identifier().toString();
+        return MC.level.dimension().location().toString();
     }
 
     public static String getServerIdentifier() {

@@ -29,7 +29,7 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
 	// Optional: settings screen in Mod Menu
-	modCompileOnly "com.terraformersmc:modmenu:17.0.1"
+	modCompileOnly "com.terraformersmc:modmenu:16.0.0-rc.2"
 
 }
 

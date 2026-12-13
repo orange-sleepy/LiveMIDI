@@ -78,10 +78,10 @@ public class SongItemConfirmationScreen extends Screen {
         }
 
         if (loaded) {
-            loadedText.visitLines(net.minecraft.client.gui.TextAlignment.CENTER, this.width / 2, 60, 9, context.textRenderer());
+            loadedText.render(context, net.minecraft.client.gui.components.MultiLineLabel.Align.CENTER, this.width / 2, 60, 9, true, 0xFFFFFFFF);
         }
         else {
-            unloadedText.visitLines(net.minecraft.client.gui.TextAlignment.CENTER, this.width / 2, 60, 9, context.textRenderer());
+            unloadedText.render(context, net.minecraft.client.gui.components.MultiLineLabel.Align.CENTER, this.width / 2, 60, 9, true, 0xFFFFFFFF);
         }
     }
 

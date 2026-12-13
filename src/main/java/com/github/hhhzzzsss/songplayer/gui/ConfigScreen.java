@@ -58,8 +58,9 @@ public class ConfigScreen extends Screen {
 
         y += ROW_HEIGHT + 16;
         labels.add(new Label("§6Playing", left, y - 12));
-        CycleButton<Stage.StageType> stageType = CycleButton.builder((Stage.StageType t) -> Component.literal(t.name().toLowerCase()), c.stageType)
+        CycleButton<Stage.StageType> stageType = CycleButton.builder((Stage.StageType t) -> Component.literal(t.name().toLowerCase()))
                 .withValues(Stage.StageType.values())
+                .withInitialValue(c.stageType)
                 .create(Component.literal("Stage"), (button, value) -> c.stageType = value);
         place(stageType, left, y, "Shape of the noteblock stage. Wide and spherical hold more noteblocks");
         toggle(right, y, "Auto cleanup", c.autoCleanup, v -> c.autoCleanup = v,
