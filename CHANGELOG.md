@@ -1,1 +1,4 @@
-First version for 1.21.1.
+- New "No NBT build" setting, for servers that don't allow items with NBT. The stage is built with normal blocks and every noteblock is tuned by clicking it
+- New "Head movement" setting. Turn it off so the server doesn't see you turn your head while a song plays
+- $ commands stay in the chat history after leaving a world, like / commands
+- $settings <name> turns a setting on or off
