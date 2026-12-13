@@ -1,4 +1,6 @@
-# LiveMIDI
+<p align="center"><img src="icon.png" alt="LiveMIDI icon" width="160"></p>
+
+<h1 align="center">LiveMIDI</h1>
 
 **Play your MIDI keyboard live in Minecraft with noteblocks, and play MIDI and NoteBlockStudio songs.**
 
