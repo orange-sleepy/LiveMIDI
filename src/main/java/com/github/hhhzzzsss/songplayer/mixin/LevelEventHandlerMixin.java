@@ -1,14 +1,14 @@
 package com.github.hhhzzzsss.songplayer.mixin;
 
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
-import net.minecraft.client.renderer.LevelEventHandler;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(LevelEventHandler.class)
+@Mixin(LevelRenderer.class)
 public class LevelEventHandlerMixin {
     private static int suppressedBlockBreakEvents = 0;
 

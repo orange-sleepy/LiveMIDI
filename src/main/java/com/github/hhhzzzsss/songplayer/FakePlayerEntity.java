@@ -59,13 +59,13 @@ public class FakePlayerEntity extends RemotePlayer {
 	}
 
 	public void resetPlayerPosition() {
-		player.snapTo(getX(), getY(), getZ(), getYRot(), getXRot());
+		player.moveTo(getX(), getY(), getZ(), getYRot(), getXRot());
 	}
 	
 	public void copyStagePosAndPlayerLook() {
 		Stage lastStage = SongHandler.getInstance().lastStage;
 		if (lastStage != null) {
-			snapTo(lastStage.position.getX()+0.5, lastStage.position.getY(), lastStage.position.getZ()+0.5, player.getYRot(), player.getXRot());
+			moveTo(lastStage.position.getX()+0.5, lastStage.position.getY(), lastStage.position.getZ()+0.5, player.getYRot(), player.getXRot());
 			yHeadRot = player.yHeadRot;
 		}
 		else {
@@ -74,11 +74,8 @@ public class FakePlayerEntity extends RemotePlayer {
 	}
 
 	private static GameProfile makeFakeProfile() {
-		GameProfile profile = new GameProfile(
-				FAKE_PLAYER_UUID,
-				SongPlayer.MC.player.getGameProfile().name(),
-				SongPlayer.MC.getGameProfile().properties()
-		);
+		GameProfile profile = new GameProfile(FAKE_PLAYER_UUID, SongPlayer.MC.player.getGameProfile().getName());
+		profile.getProperties().putAll(SongPlayer.MC.getGameProfile().getProperties());
 		PlayerInfo playerListEntry = new PlayerInfo(SongPlayer.MC.player.getGameProfile(), false);
 		((ClientPlayNetworkHandlerAccessor)SongPlayer.MC.getConnection()).getPlayerListEntries().put(FAKE_PLAYER_UUID, playerListEntry);
 		return profile;

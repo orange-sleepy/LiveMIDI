@@ -41,11 +41,11 @@ public class SongItemConfirmationScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(CONFIRM, button -> {
             SongHandler.getInstance().loadSong(loaderThread);
-            this.minecraft.setScreenAndShow(null);
+            this.minecraft.setScreen(null);
         }).bounds(centerX - 105, y, 100, 20).build());
 
         this.addRenderableWidget(Button.builder(CANCEL, button -> {
-            this.minecraft.setScreenAndShow(null);
+            this.minecraft.setScreen(null);
         }).bounds(centerX + 5, y, 100, 20).build());
     }
 
@@ -58,7 +58,7 @@ public class SongItemConfirmationScreen extends Screen {
         if (!loaderThread.isAlive()) {
             if (loaderThread.exception != null) {
                 Util.showChatMessage("§cError loading song item: §4" + loaderThread.exception.getMessage());
-                this.minecraft.setScreenAndShow(null);
+                this.minecraft.setScreen(null);
                 return;
             }
             else if (loadedText == null) {
@@ -78,10 +78,10 @@ public class SongItemConfirmationScreen extends Screen {
         }
 
         if (loaded) {
-            loadedText.render(context, net.minecraft.client.gui.components.MultiLineLabel.Align.CENTER, this.width / 2, 60, 9, true, 0xFFFFFFFF);
+            loadedText.renderCentered(context, this.width / 2, 60, 9, 0xFFFFFF);
         }
         else {
-            unloadedText.render(context, net.minecraft.client.gui.components.MultiLineLabel.Align.CENTER, this.width / 2, 60, 9, true, 0xFFFFFFFF);
+            unloadedText.renderCentered(context, this.width / 2, 60, 9, 0xFFFFFF);
         }
     }
 

@@ -3,7 +3,6 @@ package com.github.hhhzzzsss.songplayer.mixin;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,13 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ClientLevel.class)
 public class ClientLevelBreakEffectsMixin {
-    @Inject(at = @At("HEAD"), method = "addBreakingBlockEffect(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)V", cancellable = true)
-    private void songplayer$skipHitEffects(BlockPos pos, Direction direction, CallbackInfo ci) {
-        if (!SongHandler.getInstance().isIdle()) {
-            ci.cancel();
-        }
-    }
-
+    // On 1.21.1 hitting a block does not play its hit sound or crack particles, only breaking effects remain
     @Inject(at = @At("HEAD"), method = "addDestroyBlockEffect(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V", cancellable = true)
     private void songplayer$skipDestroyEffects(BlockPos pos, BlockState state, CallbackInfo ci) {
         if (!SongHandler.getInstance().isIdle()) {

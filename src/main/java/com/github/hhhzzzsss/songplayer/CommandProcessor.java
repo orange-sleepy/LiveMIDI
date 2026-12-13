@@ -1635,8 +1635,8 @@ public class CommandProcessor {
 			String clickCommand = st.isBoolean() ? cmd + (off ? "on" : "off") : cmd;
 			Util.showChatMessage(Component.literal("  ")
 					.append(Component.literal(st.name()).setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA)
-							.withClickEvent(new ClickEvent.SuggestCommand(clickCommand))
-							.withHoverEvent(new HoverEvent.ShowText(Component.literal("Click, then press Enter: " + clickCommand)))))
+							.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, clickCommand))
+							.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click, then press Enter: " + clickCommand)))))
 					.append(Component.literal(" " + value).withStyle(off ? ChatFormatting.RED : ChatFormatting.GREEN))
 					.append(Component.literal("  " + st.description()).withStyle(ChatFormatting.GRAY)));
 		}
@@ -1951,8 +1951,8 @@ public class CommandProcessor {
 									Style.EMPTY
 											.withColor(ChatFormatting.DARK_AQUA)
 											.withUnderlined(true)
-											.withClickEvent(new ClickEvent.CopyToClipboard(coordStr))
-											.withHoverEvent(new HoverEvent.ShowText(Component.literal("Copy \"" + coordStr + "\"")))
+											.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, coordStr))
+											.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Copy \"" + coordStr + "\"")))
 							),
 							Component.literal(" in world ").setStyle(Style.EMPTY.withColor(ChatFormatting.GOLD)),
 							Component.literal(lastStage.worldName).setStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA))
@@ -2138,7 +2138,7 @@ public class CommandProcessor {
 						SongItemUtils.updateSongItemTag(stack, (songItemTag) -> songItemTag.putString(SongItemUtils.DISPLAY_NAME_KEY, name));
 						SongItemUtils.addSongItemDisplay(stack);
 						MC.player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-						MC.gameMode.handleCreativeModeItemAdd(MC.player.getItemInHand(InteractionHand.MAIN_HAND), 36 + MC.player.getInventory().getSelectedSlot());
+						MC.gameMode.handleCreativeModeItemAdd(MC.player.getItemInHand(InteractionHand.MAIN_HAND), 36 + MC.player.getInventory().selected);
 						Util.showChatMessage("§6Set song display name to §3" + name);
 						return true;
 					} else {

@@ -5,6 +5,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Style;
 import net.minecraft.ChatFormatting;
 
@@ -30,8 +31,8 @@ public class SongItemUtils {
 
     public static void addSongItemDisplay(ItemStack stack) {
         getSongItemTag(stack).ifPresent((songItemTag) -> {
-            String name = songItemTag.getString(DISPLAY_NAME_KEY)
-                    .or(() -> songItemTag.getString(FILE_NAME_KEY))
+            String name = getString(songItemTag, DISPLAY_NAME_KEY)
+                    .or(() -> getString(songItemTag, FILE_NAME_KEY))
                     .orElse("unnamed");
             Util.setItemName(stack,
                     Util.getStyledText(name, Style.EMPTY.withColor(ChatFormatting.DARK_AQUA).withItalic(false))
@@ -47,14 +48,18 @@ public class SongItemUtils {
 
     public static void updateSongItemTag(ItemStack stack, Consumer<CompoundTag> nbtSetter) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, (itemNbt) -> {
-            itemNbt.getCompound(SONG_ITEM_KEY).ifPresent(nbtSetter);
+            if (itemNbt.contains(SONG_ITEM_KEY, Tag.TAG_COMPOUND)) nbtSetter.accept(itemNbt.getCompound(SONG_ITEM_KEY));
         });
     }
 
     public static Optional<CompoundTag> getSongItemTag(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-                .copyTag()
-                .getCompound(SONG_ITEM_KEY);
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return tag.contains(SONG_ITEM_KEY, Tag.TAG_COMPOUND) ? Optional.of(tag.getCompound(SONG_ITEM_KEY)) : Optional.empty();
+    }
+
+    /** The string stored under a key, if there is one. */
+    public static Optional<String> getString(CompoundTag tag, String key) {
+        return tag.contains(key, Tag.TAG_STRING) ? Optional.of(tag.getString(key)) : Optional.empty();
     }
 
     public static boolean isSongItem(ItemStack stack) {
@@ -63,7 +68,7 @@ public class SongItemUtils {
 
     public static byte[] getSongData(ItemStack stack) throws IllegalArgumentException {
         return getSongItemTag(stack)
-                .flatMap((songItemTag) -> songItemTag.getString(SONG_DATA_KEY))
+                .flatMap((songItemTag) -> getString(songItemTag, SONG_DATA_KEY))
                 .map((songData) -> Base64.getDecoder().decode(songData))
                 .orElse(null);
     }

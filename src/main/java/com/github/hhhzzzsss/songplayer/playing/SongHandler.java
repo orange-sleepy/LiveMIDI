@@ -25,7 +25,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Relative;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
 
@@ -949,7 +948,7 @@ public class SongHandler {
     private final String[] instrumentNames = {"harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime", "xylophone", "iron_xylophone", "cow_bell", "didgeridoo", "bit", "banjo", "pling", "trumpet", "trumpet_exposed", "trumpet_oxidized", "trumpet_weathered"};
     private void holdNoteblock(int id, int slot) {
         Inventory inventory = SongPlayer.MC.player.getInventory();
-        inventory.setSelectedSlot(slot);
+        inventory.selected = slot;
         ((ClientPlayerInteractionManagerAccessor) SongPlayer.MC.gameMode).invokeSyncSelectedSlot();
         int instrument = id/25;
         int note = id%25;
@@ -958,12 +957,12 @@ public class SongHandler {
                 "instrument", instrumentNames[instrument],
                 "note", Integer.toString(note)
         )));
-        inventory.getNonEquipmentItems().set(slot, noteblockStack);
+        inventory.items.set(slot, noteblockStack);
         SongPlayer.MC.gameMode.handleCreativeModeItemAdd(noteblockStack, 36 + slot);
     }
     private void holdBlock(BlockState bs, int slot) {
         Inventory inventory = SongPlayer.MC.player.getInventory();
-        inventory.setSelectedSlot(slot);
+        inventory.selected = slot;
         ((ClientPlayerInteractionManagerAccessor) SongPlayer.MC.gameMode).invokeSyncSelectedSlot();
         ItemStack stack = new ItemStack(bs.getBlock());
         Map<String, String> stateMap = new TreeMap<>();
@@ -971,7 +970,7 @@ public class SongHandler {
             stateMap.put(pv.getKey().getName(), propertyValueName(pv.getKey(), pv.getValue()));
         }
         stack.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(stateMap));
-        inventory.getNonEquipmentItems().set(slot, stack);
+        inventory.items.set(slot, stack);
         SongPlayer.MC.gameMode.handleCreativeModeItemAdd(stack, 36 + slot);
     }
     private void placeBlock(BlockPos bp) {

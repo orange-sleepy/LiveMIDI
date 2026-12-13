@@ -38,7 +38,7 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
 	// Optional: settings screen in Mod Menu
-	modCompileOnly "com.terraformersmc:modmenu:16.0.0-rc.2"
+	modCompileOnly "com.terraformersmc:modmenu:11.0.5"
 
 }
 
@@ -52,6 +52,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
+	it.options.compilerArgs += ["-Xmaxerrs", "1000"]
 }
 
 java {

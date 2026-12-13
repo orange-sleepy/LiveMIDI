@@ -177,8 +177,8 @@ public class Util {
             String full = Config.getConfig().prefix + command + " " + name;
             showChatMessage(Component.literal("  ").append(Component.literal(name).setStyle(Style.EMPTY
                     .withColor(net.minecraft.ChatFormatting.DARK_AQUA)
-                    .withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand(full))
-                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal("Click, then press Enter: " + full))))));
+                    .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, full))
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Click, then press Enter: " + full))))));
         }
     }
 
@@ -194,8 +194,8 @@ public class Util {
             String full = Config.getConfig().prefix + command + " " + c.relativeName;
             showChatMessage(Component.literal("  ").append(Component.literal(c.relativeName).setStyle(Style.EMPTY
                     .withColor(net.minecraft.ChatFormatting.DARK_AQUA)
-                    .withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand(full))
-                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal("Click, then press Enter: " + full))))));
+                    .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, full))
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Click, then press Enter: " + full))))));
         }
     }
 
@@ -207,8 +207,8 @@ public class Util {
             showChatMessage(Component.literal("  ").append(Component.literal(c.relativeName).setStyle(Style.EMPTY
                     .withColor(net.minecraft.ChatFormatting.DARK_AQUA)
                     .withUnderlined(true)
-                    .withClickEvent(new net.minecraft.network.chat.ClickEvent.SuggestCommand(full))
-                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal("Click, then press Enter: " + full))))));
+                    .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, full))
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Click, then press Enter: " + full))))));
         }
     }
 

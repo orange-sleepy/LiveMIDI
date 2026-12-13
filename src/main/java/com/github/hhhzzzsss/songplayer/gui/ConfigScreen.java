@@ -133,6 +133,6 @@ public class ConfigScreen extends Screen {
     @Override
     public void onClose() {
         Config.saveConfigWithErrorHandling();
-        minecraft.setScreenAndShow(parent);
+        minecraft.setScreen(parent);
     }
 }

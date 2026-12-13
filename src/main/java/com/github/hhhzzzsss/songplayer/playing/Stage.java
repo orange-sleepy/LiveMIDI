@@ -45,7 +45,7 @@ public class Stage {
 	}
 
 	public void movePlayerToStagePosition() {
-		MC.player.snapTo(position.getX() + 0.5, position.getY() + 0.0, position.getZ() + 0.5, MC.player.getYRot(), MC.player.getXRot());
+		MC.player.moveTo(position.getX() + 0.5, position.getY() + 0.0, position.getZ() + 0.5, MC.player.getYRot(), MC.player.getXRot());
 		MC.player.setDeltaMovement(Vec3.ZERO);
 		sendMovementPacketToStagePosition();
 	}

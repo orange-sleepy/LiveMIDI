@@ -21,7 +21,7 @@ public class SongItemLoaderThread extends SongLoaderThread {
         }
         CompoundTag songItemNbt = SongItemUtils.getSongItemTag(stack)
                 .orElseThrow(() -> new IOException("Song item tag is missing"));
-        displayName = songItemNbt.getString(SongItemUtils.DISPLAY_NAME_KEY).orElse(null);
+        displayName = SongItemUtils.getString(songItemNbt, SongItemUtils.DISPLAY_NAME_KEY).orElse(null);
         filename = displayName;
     }
 

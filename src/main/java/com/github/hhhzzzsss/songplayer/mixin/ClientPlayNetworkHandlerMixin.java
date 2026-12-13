@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.world.entity.Relative;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -49,32 +49,32 @@ public class ClientPlayNetworkHandlerMixin {
 		LocalPlayer player = SongPlayer.MC.player;
 		if (!SongHandler.getInstance().isIdle() && lastStage != null) {
 			Vec3 stageOriginBottomCenter = lastStage.getOriginBottomCenter();
-			boolean xrel = packet.relatives().contains(Relative.X);
-			boolean yrel = packet.relatives().contains(Relative.Y);
-			boolean zrel = packet.relatives().contains(Relative.Z);
+			boolean xrel = packet.getRelativeArguments().contains(RelativeMovement.X);
+			boolean yrel = packet.getRelativeArguments().contains(RelativeMovement.Y);
+			boolean zrel = packet.getRelativeArguments().contains(RelativeMovement.Z);
 			double dx;
 			double dy;
 			double dz;
 			// Relative position sets need to be handled differently because client-side position doesn't match server-side position
 			if (xrel) {
-				dx = packet.change().position().x();
+				dx = packet.getX();
 			} else {
 				dx = player.getX() - stageOriginBottomCenter.x();
 			}
 			if (yrel) {
-				dy = packet.change().position().y();
+				dy = packet.getY();
 			} else {
 				dy = player.getY() - stageOriginBottomCenter.y();
 			}
 			if (zrel) {
-				dz = packet.change().position().z();
+				dz = packet.getZ();
 			} else {
 				dz = player.getZ() - stageOriginBottomCenter.z();
 			}
 			double distsq = dx*dx + dy*dy + dz*dz;
 			if (distsq > 3.0*3.0) {
 				// Set client position to where server thinks player should be
-				player.snapTo(
+				player.moveTo(
 						xrel ? stageOriginBottomCenter.x() + dx : player.getX(),
 						yrel ? stageOriginBottomCenter.y() + dy : player.getY(),
 						zrel ? stageOriginBottomCenter.z() + dz : player.getZ(),
@@ -89,7 +89,7 @@ public class ClientPlayNetworkHandlerMixin {
 	}
 
 	@Inject(method = "handleMovePlayer(Lnet/minecraft/network/protocol/game/ClientboundPlayerPositionPacket;)V",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V", shift = At.Shift.AFTER))
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V", shift = At.Shift.AFTER))
 	private void onBeginServerPositionCorrection(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
 		// Begin only after thread scheduling; a HEAD injection would remain set when
 		// the networking-thread invocation exits by throwing its scheduling exception.
@@ -104,7 +104,7 @@ public class ClientPlayNetworkHandlerMixin {
 		}
 	}
 
-	@Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;lerpMotion(Lnet/minecraft/world/phys/Vec3;)V"), method = "handleSetEntityMotion", cancellable = true)
+	@Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;lerpMotion(DDD)V"), method = "handleSetEntityMotion", cancellable = true)
 	public void onOnEntityVelocityUpdate(ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
 		if (!SongHandler.getInstance().isIdle() && packet.getId() == SongPlayer.MC.player.getId()) {
 			ci.cancel();

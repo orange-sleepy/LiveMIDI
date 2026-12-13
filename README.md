@@ -2,7 +2,7 @@
 
 **Play your MIDI keyboard live in Minecraft with noteblocks, and play MIDI and NoteBlockStudio songs.**
 
-LiveMIDI is a client-side mod for Fabric and NeoForge, for Minecraft 1.21.10. Plug in a MIDI keyboard or synth and everything you play comes out of noteblocks in game, so other players hear it too. It also plays MIDI and NBS files from your `songs` folder, with a lot of work put into making them sound good.
+LiveMIDI is a client-side mod for Fabric and NeoForge, for Minecraft 1.21.1. Plug in a MIDI keyboard or synth and everything you play comes out of noteblocks in game, so other players hear it too. It also plays MIDI and NBS files from your `songs` folder, with a lot of work put into making them sound good.
 
 ## Playing live
 
@@ -52,7 +52,7 @@ For servers with strict anti-cheats, `$settings packetLimit <n>` limits the pack
 To build it yourself, you need a Java 21 JDK (the NeoForge build downloads it by itself if needed):
 
 ```bash
-git clone -b 1.21.10 https://github.com/orange-sleepy/LiveMIDI.git
+git clone -b 1.21.1 https://github.com/orange-sleepy/LiveMIDI.git
 cd LiveMIDI
 ./gradlew build               # Fabric jar in build/libs/
 ./gradlew -p neoforge build   # NeoForge jar in neoforge/build/libs/

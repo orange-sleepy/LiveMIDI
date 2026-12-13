@@ -3,10 +3,12 @@ package com.github.hhhzzzsss.songplayer.playing;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 
-/** Keeps stage movement within the one-position-update-per-client-tick protocol contract. */
+/**
+ * Sends the stage position to the server. Minecraft 1.21.1 has no limit on position updates per tick (that rule and
+ * the client tick end packet came later), so every stage update can carry the position.
+ */
 public final class StageMovementPackets {
     private static Connection currentConnection;
     private static boolean positionSent;
@@ -30,13 +32,9 @@ public final class StageMovementPackets {
 
     /** Observe vanilla packets as well as SongPlayer packets on the main client connection. */
     public static synchronized void observeOutgoing(Connection connection, Packet<?> packet) {
-        if (!(packet instanceof ServerboundMovePlayerPacket)
-                && !(packet instanceof ServerboundClientTickEndPacket)) return;
+        if (!(packet instanceof ServerboundMovePlayerPacket)) return;
         useConnection(connection);
-        if (packet instanceof ServerboundClientTickEndPacket) {
-            positionSent = false;
-            stagePositionSent = false;
-        } else if (packet instanceof ServerboundMovePlayerPacket movement) {
+        if (packet instanceof ServerboundMovePlayerPacket movement) {
             // Count teleport acknowledgement follow-ups conservatively too. ViaFabricPlus
             // may translate them into a separate acknowledgement packet on newer servers.
             if (movement.hasPosition()) positionSent = true;
@@ -55,13 +53,9 @@ public final class StageMovementPackets {
         useConnection(connection);
         lastYaw = Float.isFinite(yaw) ? yaw : lastYaw;
         lastPitch = Float.isFinite(pitch) ? pitch : lastPitch;
-        if (positionSent) {
-            return new ServerboundMovePlayerPacket.Rot(lastYaw, lastPitch, true, false);
-        }
-        positionSent = true;
         return new ServerboundMovePlayerPacket.PosRot(
                 position.getX() + 0.5, position.getY(), position.getZ() + 0.5,
-                lastYaw, lastPitch, true, false);
+                lastYaw, lastPitch, true);
     }
 
     public static synchronized void sendStageMovement(
@@ -71,21 +65,10 @@ public final class StageMovementPackets {
         if (packet.hasPosition()) stagePositionSent = true;
     }
 
-    /** Leave ordinary idle movement alone, except when returning control after a stage update. */
+    /** Nothing to rewrite on this version: idle movement packets are sent as they are. */
     public static synchronized Packet<?> rewriteAfterStageHandoff(
             Connection connection, Packet<?> packet, boolean songIdle) {
-        useConnection(connection);
-        if (!songIdle || !stagePositionSent || !positionSent || handlingServerPositionCorrection
-                || !(packet instanceof ServerboundMovePlayerPacket movement) || !movement.hasPosition()) {
-            return packet;
-        }
-        // $stop can return control to vanilla before this tick's stage position has
-        // reached CLIENT_TICK_END. Defer only its new position; retain look and flags.
-        if (movement.hasRotation()) {
-            return new ServerboundMovePlayerPacket.Rot(movement.getYRot(lastYaw), movement.getXRot(lastPitch),
-                    movement.isOnGround(), movement.horizontalCollision());
-        }
-        return new ServerboundMovePlayerPacket.StatusOnly(movement.isOnGround(), movement.horizontalCollision());
+        return packet;
     }
 
     public static synchronized void beginServerPositionCorrection(Connection connection) {

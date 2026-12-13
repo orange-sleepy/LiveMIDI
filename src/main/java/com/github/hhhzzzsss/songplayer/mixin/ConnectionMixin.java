@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(Connection.class)
 public class ConnectionMixin {
-    @ModifyVariable(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;Z)V",
+    @ModifyVariable(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;Z)V",
             at = @At("HEAD"), argsOnly = true)
     private Packet<?> onSend(Packet<?> packet) {
         Connection connection = (Connection) (Object) this;

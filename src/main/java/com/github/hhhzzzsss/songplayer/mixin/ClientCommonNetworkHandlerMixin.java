@@ -11,7 +11,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.player.Input;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -43,9 +42,9 @@ public class ClientCommonNetworkHandlerMixin {
         }
         else if (packet instanceof ServerboundPlayerInputPacket) {
             // Update fakePlayer crouching
-            Input input = ((ServerboundPlayerInputPacket) packet).input();
+            boolean shift = ((ServerboundPlayerInputPacket) packet).isShiftKeyDown();
             if (songHandler.fakePlayer != null) {
-                if (input.shift()) {
+                if (shift) {
                     songHandler.fakePlayer.setShiftKeyDown(true);
                     songHandler.fakePlayer.setPose(Pose.CROUCHING);
                 }
