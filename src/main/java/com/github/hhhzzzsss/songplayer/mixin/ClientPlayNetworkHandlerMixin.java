@@ -1,6 +1,5 @@
 package com.github.hhhzzzsss.songplayer.mixin;
 
-import com.github.hhhzzzsss.songplayer.CommandProcessor;
 import com.github.hhhzzzsss.songplayer.SongPlayer;
 import com.github.hhhzzzsss.songplayer.Util;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
@@ -13,7 +12,6 @@ import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,14 +20,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public class ClientPlayNetworkHandlerMixin {
-	@Inject(at = @At("HEAD"), method = "sendChat(Ljava/lang/String;)V", cancellable=true)
-	private void onSendChatMessage(String content, CallbackInfo ci) {
-		boolean isCommand = CommandProcessor.processChatMessage(content);
-		if (isCommand) {
-			ci.cancel();
-		}
-	}
-
 	@Inject(at = @At("TAIL"), method = "handleLogin(Lnet/minecraft/network/protocol/game/ClientboundLoginPacket;)V")
 	public void onOnGameJoin(ClientboundLoginPacket packet, CallbackInfo ci) {
 		SongHandler.getInstance().reset();
@@ -49,9 +39,9 @@ public class ClientPlayNetworkHandlerMixin {
 		LocalPlayer player = SongPlayer.MC.player;
 		if (!SongHandler.getInstance().isIdle() && lastStage != null) {
 			Vec3 stageOriginBottomCenter = lastStage.getOriginBottomCenter();
-			boolean xrel = packet.getRelativeArguments().contains(RelativeMovement.X);
-			boolean yrel = packet.getRelativeArguments().contains(RelativeMovement.Y);
-			boolean zrel = packet.getRelativeArguments().contains(RelativeMovement.Z);
+			boolean xrel = packet.getRelativeArguments().contains(ClientboundPlayerPositionPacket.RelativeArgument.X);
+			boolean yrel = packet.getRelativeArguments().contains(ClientboundPlayerPositionPacket.RelativeArgument.Y);
+			boolean zrel = packet.getRelativeArguments().contains(ClientboundPlayerPositionPacket.RelativeArgument.Z);
 			double dx;
 			double dy;
 			double dz;

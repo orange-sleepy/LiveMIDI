@@ -2,17 +2,18 @@ package com.github.hhhzzzsss.songplayer.gui;
 
 import com.github.hhhzzzsss.songplayer.Config;
 import com.github.hhhzzzsss.songplayer.playing.Stage;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -24,6 +25,8 @@ public class ConfigScreen extends Screen {
 
     private final Screen parent;
     private final List<Label> labels = new ArrayList<>();
+    // 1.19.2 widgets have no built-in tooltip, so the screen draws them
+    private final Map<AbstractWidget, Component> tooltips = new LinkedHashMap<>();
 
     private record Label(String text, int x, int y) {}
 
@@ -35,6 +38,7 @@ public class ConfigScreen extends Screen {
     @Override
     protected void init() {
         labels.clear();
+        tooltips.clear();
         Config c = Config.getConfig();
         int left = width / 2 - COLUMN_WIDTH - 5;
         int right = width / 2 + 5;
@@ -81,8 +85,7 @@ public class ConfigScreen extends Screen {
         toggle(right, y, "Survival only", c.survivalOnly, v -> c.survivalOnly = v,
                 "Plays on a stage you built yourself in survival, without switching game mode");
 
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-                .bounds(width / 2 - 100, height - 28, 200, 20).build());
+        addRenderableWidget(new Button(width / 2 - 100, height - 28, 200, 20, CommonComponents.GUI_DONE, b -> onClose()));
     }
 
     private void toggle(int x, int y, String name, boolean value, Consumer<Boolean> setter, String tooltip) {
@@ -109,24 +112,31 @@ public class ConfigScreen extends Screen {
             } catch (NumberFormatException ignored) {
             }
         });
-        box.setTooltip(Tooltip.create(Component.literal(tooltip + " (" + min + "-" + max + ")")));
+        tooltips.put(box, Component.literal(tooltip + " (" + min + "-" + max + ")"));
         addRenderableWidget(box);
     }
 
     private void place(AbstractWidget widget, int x, int y, String tooltip) {
-        widget.setX(x);
-        widget.setY(y);
+        widget.x = x;
+        widget.y = y;
         widget.setWidth(COLUMN_WIDTH);
-        widget.setTooltip(Tooltip.create(Component.literal(tooltip)));
+        tooltips.put(widget, Component.literal(tooltip));
         addRenderableWidget(widget);
     }
 
     @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    public void render(PoseStack context, int mouseX, int mouseY, float delta) {
+        renderBackground(context);
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
+        drawCenteredString(context, font, title, width / 2, 8, 0xFFFFFF);
         for (Label label : labels) {
-            context.drawString(font, label.text(), label.x(), label.y(), 0xFFFFFFFF);
+            drawString(context, font, label.text(), label.x(), label.y(), 0xFFFFFF);
+        }
+        for (Map.Entry<AbstractWidget, Component> entry : tooltips.entrySet()) {
+            if (entry.getKey().isMouseOver(mouseX, mouseY)) {
+                renderTooltip(context, font.split(entry.getValue(), 200), mouseX, mouseY);
+                break;
+            }
         }
     }
 

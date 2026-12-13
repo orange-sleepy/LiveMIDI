@@ -38,7 +38,7 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
 	// Optional: settings screen in Mod Menu
-	modCompileOnly "com.terraformersmc:modmenu:7.2.2"
+	modCompileOnly "com.terraformersmc:modmenu:4.1.2"
 
 }
 

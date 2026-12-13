@@ -1,7 +1,7 @@
 package com.github.hhhzzzsss.songplayer.mixin;
 
 import com.github.hhhzzzsss.songplayer.playing.ProgressDisplay;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.Gui;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -14,8 +14,8 @@ public class InGameHudMixin {
     @Shadow
     private int toolHighlightTimer;
 
-    @Inject(at = @At("TAIL"), method = "renderSelectedItemName(Lnet/minecraft/client/gui/GuiGraphics;)V")
-    private void onRenderHeldItemTooltip(GuiGraphics context, CallbackInfo ci) {
+    @Inject(at = @At("TAIL"), method = "renderSelectedItemName(Lcom/mojang/blaze3d/vertex/PoseStack;)V")
+    private void onRenderHeldItemTooltip(PoseStack context, CallbackInfo ci) {
         ProgressDisplay.getInstance().onRenderHUD(context, toolHighlightTimer);
     }
 

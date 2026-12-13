@@ -315,11 +315,13 @@ public class Util {
     }
 
     public static void sendChatMessage(String message) {
-        MC.player.connection.sendChat(message);
+        MC.player.chatSigned(message, null);
     }
 
     public static void sendCommand(String command) {
-        MC.player.connection.sendCommand(command);
+        if (!MC.player.commandUnsigned(command)) {
+            MC.player.commandSigned(command, null);
+        }
     }
 
 }

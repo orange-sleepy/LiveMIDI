@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[47,)"
+loaderVersion = "[43,)"
 license = "MIT"
 issueTrackerURL = "https://github.com/orange-sleepy/LiveMIDI/issues"
 
@@ -18,7 +18,7 @@ displayTest = "IGNORE_ALL_VERSION"
 [[dependencies.livemidi]]
 modId = "forge"
 mandatory = true
-versionRange = "[47,)"
+versionRange = "[43,)"
 ordering = "NONE"
 side = "CLIENT"
 

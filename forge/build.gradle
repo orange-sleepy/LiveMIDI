@@ -57,7 +57,6 @@ legacyForge {
 mixin {
 	add sourceSets.main, 'livemidi.refmap.json'
 	config 'songplayer.mixins.json'
-	config 'livemidi-forge.mixins.json'
 }
 
 dependencies {
@@ -72,14 +71,14 @@ processResources {
 	filesMatching('META-INF/mods.toml') {
 		expand props
 	}
-	// Point both mixin configs at the refmap
-	filesMatching(['songplayer.mixins.json', 'livemidi-forge.mixins.json']) {
+	// Point the mixin config at the refmap
+	filesMatching('songplayer.mixins.json') {
 		filter { line -> line.replace('"package":', '"refmap": "livemidi.refmap.json",\n  "package":') }
 	}
 }
 
 jar {
-	manifest.attributes('MixinConfigs': 'songplayer.mixins.json,livemidi-forge.mixins.json')
+	manifest.attributes('MixinConfigs': 'songplayer.mixins.json')
 	from('../LICENSE') {
 		rename { "${it}_livemidi" }
 	}

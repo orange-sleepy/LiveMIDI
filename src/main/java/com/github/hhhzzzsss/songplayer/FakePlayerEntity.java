@@ -9,7 +9,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoPacket;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.UUID;
@@ -21,7 +23,7 @@ public class FakePlayerEntity extends RemotePlayer {
 	ClientLevel world = SongPlayer.MC.level;
 	
 	public FakePlayerEntity() {
-		super(SongPlayer.MC.level, makeFakeProfile());
+		super(SongPlayer.MC.level, makeFakeProfile(), null);
 		
 		copyStagePosAndPlayerLook();
 		
@@ -76,7 +78,7 @@ public class FakePlayerEntity extends RemotePlayer {
 	private static GameProfile makeFakeProfile() {
 		GameProfile profile = new GameProfile(FAKE_PLAYER_UUID, SongPlayer.MC.player.getGameProfile().getName());
 		profile.getProperties().putAll(SongPlayer.MC.getProfileProperties());
-		PlayerInfo playerListEntry = new PlayerInfo(SongPlayer.MC.player.getGameProfile(), false);
+		PlayerInfo playerListEntry = new PlayerInfo(new ClientboundPlayerInfoPacket.PlayerUpdate(SongPlayer.MC.player.getGameProfile(), 0, GameType.SURVIVAL, null, null), null, false);
 		((ClientPlayNetworkHandlerAccessor)SongPlayer.MC.getConnection()).getPlayerListEntries().put(FAKE_PLAYER_UUID, playerListEntry);
 		return profile;
 	}

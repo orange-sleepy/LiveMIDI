@@ -3,7 +3,7 @@ package com.github.hhhzzzsss.songplayer.item;
 import com.github.hhhzzzsss.songplayer.Util;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
 import net.minecraft.client.gui.components.MultiLineLabel;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.world.item.ItemStack;
@@ -39,21 +39,21 @@ public class SongItemConfirmationScreen extends Screen {
     private void addButtons(int y) {
         int centerX = this.width / 2;
 
-        this.addRenderableWidget(Button.builder(CONFIRM, button -> {
+        this.addRenderableWidget(new Button(centerX - 105, y, 100, 20, CONFIRM, button -> {
             SongHandler.getInstance().loadSong(loaderThread);
             this.minecraft.setScreen(null);
-        }).bounds(centerX - 105, y, 100, 20).build());
+        }));
 
-        this.addRenderableWidget(Button.builder(CANCEL, button -> {
+        this.addRenderableWidget(new Button(centerX + 5, y, 100, 20, CANCEL, button -> {
             this.minecraft.setScreen(null);
-        }).bounds(centerX + 5, y, 100, 20).build());
+        }));
     }
 
     @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    public void render(PoseStack context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
 
-        context.drawCenteredString(this.font, this.title, this.width / 2, 40, 0xFFFFFF);
+        drawCenteredString(context, this.font, this.title, this.width / 2, 40, 0xFFFFFF);
 
         if (!loaderThread.isAlive()) {
             if (loaderThread.exception != null) {

@@ -682,7 +682,7 @@ public class SongHandler {
                 BlockState desiredBlockState = originalBlocks.get(bp);
                 if (actualBlockState != desiredBlockState) {
                     holdBlock(desiredBlockState, buildSlot);
-                    if (!actualBlockState.isAir() && !actualBlockState.liquid()) {
+                    if (!actualBlockState.isAir() && !actualBlockState.getMaterial().isLiquid()) {
                         attackBlock(bp);
                     }
                     placeBlock(bp);
@@ -712,7 +712,7 @@ public class SongHandler {
                 if (isPlaceable(desiredBlockState)) {
                     cleanupPlaceList.add(bp);
                 }
-                if (!actualBlockState.isAir() && !actualBlockState.liquid()) {
+                if (!actualBlockState.isAir() && !actualBlockState.getMaterial().isLiquid()) {
                     cleanupBreakList.add(bp);
                 }
             }
@@ -1022,7 +1022,7 @@ public class SongHandler {
             }
         }
         Block block = bs.getBlock();
-        if (bs.isAir() || bs.liquid()) {
+        if (bs.isAir() || bs.getMaterial().isLiquid()) {
             return false;
         } else if (new ItemStack(block).isEmpty()) {
             return false;

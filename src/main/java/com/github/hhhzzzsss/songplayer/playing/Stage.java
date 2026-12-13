@@ -167,7 +167,7 @@ public class Stage {
 				.stream()
 				.filter((bp) -> {
 					BlockState bs = SongPlayer.MC.level.getBlockState(bp);
-					return !bs.isAir() && !bs.liquid();
+					return !bs.isAir() && !bs.getMaterial().isLiquid();
 				})
 				.sorted((a, b) -> {
 					// First sort by y
@@ -575,7 +575,7 @@ public class Stage {
 			}
 
 			BlockState aboveBs = SongPlayer.MC.level.getBlockState(entry.getValue().above());
-			if (!aboveBs.isAir() && !aboveBs.liquid()) {
+			if (!aboveBs.isAir() && !aboveBs.getMaterial().isLiquid()) {
 				return true;
 			}
 		}
