@@ -33,6 +33,8 @@ public final class NoNbtBlocks {
 
     /** The instrument a noteblock placed on this block plays, as an Instrument id, or -1. */
     public static int instrumentId(BlockState state) {
+        // Wool gives the guitar through a block tag, which only exists once a world is loaded: use its material instead
+        if (state.getMaterial() == net.minecraft.world.level.material.Material.WOOL) return Instrument.GUITAR.instrumentId;
         String name = NoteBlockInstrument.byState(state).getSerializedName();
         for (Instrument instrument : Instrument.values()) {
             if (instrument.name().equalsIgnoreCase(name)) return instrument.instrumentId;
@@ -46,6 +48,7 @@ public final class NoNbtBlocks {
             bases = new Block[INSTRUMENT_COUNT];
             for (int id = 0; id < INSTRUMENT_COUNT; id++) bases[id] = findBase(id);
         }
+        if (instrumentId >= 0 && instrumentId < INSTRUMENT_COUNT && bases[instrumentId] == null) bases[instrumentId] = findBase(instrumentId);
         return instrumentId >= 0 && instrumentId < INSTRUMENT_COUNT ? bases[instrumentId] : null;
     }
 
