@@ -1538,7 +1538,7 @@ public class CommandProcessor {
 			return new String[]{"render", "options"};
 		}
 		public String[] getSyntax() {
-			return new String[]{"", "<setting> <value>"};
+			return new String[]{"", "<setting>", "<setting> <value>"};
 		}
 		public String getDescription() {
 			return "Shows all the settings (click one to change it) or changes one. Song settings apply to the next song: use replay to hear a change on the current one.";
@@ -1616,12 +1616,20 @@ public class CommandProcessor {
 				Util.showChatMessage("§cUnknown setting §4" + t[0] + "§c. Use §4" + Config.getConfig().prefix + "settings§c to see them.");
 				return true;
 			}
+			if (t.length == 1) {
+				// Just the name: an on/off setting is switched, a number setting shows its value
+				if (!st.isBoolean()) {
+					showSetting(st);
+					return true;
+				}
+				t = new String[]{t[0], "toggle"};
+			}
 			if (t.length != 2) return false;
 			String value = t[1].toLowerCase(Locale.ROOT);
 			int v;
 			if (st.isBoolean()) {
-				if (value.equals("on") || value.equals("true")) v = 1;
-				else if (value.equals("off") || value.equals("false")) v = 0;
+				if (value.equals("on") || value.equals("true") || value.equals("1")) v = 1;
+				else if (value.equals("off") || value.equals("false") || value.equals("0")) v = 0;
 				else if (value.equals("toggle")) v = 1 - st.get().get();
 				else return false;
 			} else {
