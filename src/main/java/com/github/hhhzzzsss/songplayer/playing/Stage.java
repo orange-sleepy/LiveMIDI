@@ -482,10 +482,10 @@ public class Stage {
 				boolean baseOk = NoNbtBlocks.instrumentId(baseState) == instrument && !baseState.isAir();
 				if (!baseOk) {
 					net.minecraft.world.level.block.Block base = NoNbtBlocks.baseFor(instrument);
-					if (!baseState.isAir() && !baseState.liquid()) toBreak.add(slot.base());
+					if (!baseState.isAir() && !baseState.getMaterial().isLiquid()) toBreak.add(slot.base());
 					if (NoNbtBlocks.falls(base)) {
 						BlockState below = level.getBlockState(slot.base().below());
-						if (below.isAir() || below.liquid() || below.canBeReplaced()) {
+						if (below.isAir() || below.getMaterial().isLiquid() || below.getMaterial().isReplaceable()) {
 							supports.add(new BuildAction(BuildActionType.PLACE, slot.base().below(), net.minecraft.world.level.block.Blocks.STONE));
 						}
 					}
@@ -499,7 +499,7 @@ public class Stage {
 
 			int currentPitch = 0;
 			if (!isNoteblock) {
-				if (!noteState.isAir() && !noteState.liquid()) toBreak.add(slot.note());
+				if (!noteState.isAir() && !noteState.getMaterial().isLiquid()) toBreak.add(slot.note());
 				noteblocks.add(new BuildAction(BuildActionType.PLACE, slot.note(), net.minecraft.world.level.block.Blocks.NOTE_BLOCK));
 			} else {
 				currentPitch = noteState.getValue(net.minecraft.world.level.block.NoteBlock.NOTE);
@@ -510,12 +510,12 @@ public class Stage {
 			}
 
 			BlockState above = level.getBlockState(slot.note().above());
-			if (!above.isAir() && !above.liquid()) toBreak.add(slot.note().above());
+			if (!above.isAir() && !above.getMaterial().isLiquid()) toBreak.add(slot.note().above());
 		}
 
 		for (BlockPos bp : toBreak) {
 			BlockState bs = level.getBlockState(bp);
-			if (!bs.isAir() && !bs.liquid()) breaks.add(new BuildAction(BuildActionType.BREAK, bp, null));
+			if (!bs.isAir() && !bs.getMaterial().isLiquid()) breaks.add(new BuildAction(BuildActionType.BREAK, bp, null));
 		}
 		// Break from the top down, so nothing falls into the stage
 		breaks.sort(Comparator.comparingInt((BuildAction a) -> -a.pos().getY()));
