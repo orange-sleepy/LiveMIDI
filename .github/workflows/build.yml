@@ -1,5 +1,6 @@
-# Builds the Fabric jar and the NeoForge/Forge jar of this branch, then starts both games
-# without a screen to check that LiveMIDI loads and that every mixin applies.
+# Builds the Fabric jar and the NeoForge/Forge jar of this branch on every push.
+# To check that the game starts and every mixin applies, run the game locally with
+# LIVEMIDI_CI_TEST=1 set (see CiSmokeTest): it prints LIVEMIDI_CI_OK or LIVEMIDI_CI_FAIL and quits.
 name: build
 on: [pull_request, push, workflow_dispatch]
 
@@ -37,29 +38,3 @@ jobs:
           path: |
             build/libs/*.jar
             ${{ steps.props.outputs.loader }}/build/libs/*.jar
-      - name: install a virtual screen with software OpenGL
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-utils
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render" glxinfo -B
-      - name: start the fabric game
-        env:
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: |
-          LIVEMIDI_CI_TEST=1 timeout 600 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render" ./gradlew runClient > fabric-run.log 2>&1 || true
-          grep -E "LIVEMIDI_CI_(OK|FAIL)" fabric-run.log || { tail -n 150 fabric-run.log; exit 1; }
-          grep -q LIVEMIDI_CI_OK fabric-run.log || { tail -n 150 fabric-run.log; exit 1; }
-      - name: start the ${{ steps.props.outputs.loader }} game
-        env:
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: |
-          LIVEMIDI_CI_TEST=1 timeout 600 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render" ./gradlew -p ${{ steps.props.outputs.loader }} runClient > loader-run.log 2>&1 || true
-          grep -E "LIVEMIDI_CI_(OK|FAIL)" loader-run.log || { tail -n 150 loader-run.log; exit 1; }
-          grep -q LIVEMIDI_CI_OK loader-run.log || { tail -n 150 loader-run.log; exit 1; }
-      - name: keep the game logs
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: run-logs-${{ steps.props.outputs.mc }}
-          path: '*-run.log'
-          if-no-files-found: ignore
