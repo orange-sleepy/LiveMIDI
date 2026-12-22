@@ -397,7 +397,7 @@ public class SongHandler {
     public void startCleanup() {
         dirty = true;
         cleaningUp = true;
-        lastCleanupHash = 0;
+        seenCleanupHashes.clear();
         setCreativeIfNeeded();
         getAndSaveBuildSlot();
         lastStage.sendMovementPacketToStagePosition();
@@ -757,7 +757,7 @@ public class SongHandler {
     private LinkedList<BlockPos> cleanupBreakList = new LinkedList<>();
     private LinkedList<BlockPos> cleanupPlaceList = new LinkedList<>();
     private ArrayList<BlockPos> cleanupUnplaceableBlocks = new ArrayList<>();
-    private int lastCleanupHash = 0;
+    private final HashSet<Integer> seenCleanupHashes = new HashSet<>();
     private void handleCleanup() {
         setCleanupProgressDisplay();
 
@@ -780,16 +780,17 @@ public class SongHandler {
             } else {
                 checkCleanupStatus();
 
-                int cleanupHash = 31 * cleanupBreakList.hashCode() + cleanupPlaceList.hashCode();
-                if (cleanupHash == lastCleanupHash) { // If loop is detected, stop
-                    cleaningUp = false;
-                    Util.showChatMessage("§6Stopped restoring original blocks due to infinite loop being detected");
-                    if (!cleanupUnplaceableBlocks.isEmpty()) {
-                        Util.showChatMessage(String.format("§3%d §6blocks could not be restored", cleanupUnplaceableBlocks.size()));
+                if (!cleanupBreakList.isEmpty() || !cleanupPlaceList.isEmpty()) {
+                    int cleanupHash = 31 * cleanupBreakList.hashCode() + cleanupPlaceList.hashCode();
+                    if (!seenCleanupHashes.add(cleanupHash)) { // If loop is detected, stop
+                        originalBlocks.clear();
+                        cleaningUp = false;
+                        Util.showChatMessage("§6Stopped restoring original blocks due to infinite loop being detected");
+                        if (!cleanupUnplaceableBlocks.isEmpty()) {
+                            Util.showChatMessage(String.format("§3%d §6blocks could not be restored", cleanupUnplaceableBlocks.size()));
+                        }
+                        return;
                     }
-                    return;
-                } else {
-                    lastCleanupHash = cleanupHash;
                 }
 
                 lastStage.sendMovementPacketToStagePosition();
@@ -953,6 +954,7 @@ public class SongHandler {
         if (noNecessaryBreaks && noNecessaryPlacements) {
             cleanupUnplaceableBlocks.addAll(cleanupPlaceList);
             cleanupPlaceList.clear();
+            cleanupBreakList.clear();
         }
     }
     private void setCleanupProgressDisplay() {
