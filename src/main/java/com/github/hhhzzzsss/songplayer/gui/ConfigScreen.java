@@ -1,6 +1,7 @@
 package com.github.hhhzzzsss.songplayer.gui;
 
 import com.github.hhhzzzsss.songplayer.Config;
+import com.github.hhhzzzsss.songplayer.playing.ProgressDisplay;
 import com.github.hhhzzzsss.songplayer.playing.Stage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -21,7 +22,7 @@ import java.util.function.IntConsumer;
 /** The settings screen, opened from Mod Menu. */
 public class ConfigScreen extends Screen {
     private static final int COLUMN_WIDTH = 150;
-    private static final int ROW_HEIGHT = 22; // fits the screen at GUI scale 4 on 1080p (270 pixels high)
+    private static final int ROW_HEIGHT = 21; // fits the screen at GUI scale 4 on 1080p (270 pixels high)
 
     private final Screen parent;
     private final List<Label> labels = new ArrayList<>();
@@ -42,7 +43,7 @@ public class ConfigScreen extends Screen {
         Config c = Config.getConfig();
         int left = width / 2 - COLUMN_WIDTH - 5;
         int right = width / 2 + 5;
-        int y = 32;
+        int y = 26;
 
         labels.add(new Label("§6Song rendering", left, y - 12));
         toggle(left, y, "Octave folding", c.octaveFolding, v -> c.octaveFolding = v,
@@ -60,7 +61,7 @@ public class ConfigScreen extends Screen {
         number(right, y, "Min velocity", c.velocityThreshold, 0, 100, v -> c.velocityThreshold = v,
                 "Notes quieter than this (0-100) are not played");
 
-        y += ROW_HEIGHT + 14;
+        y += ROW_HEIGHT + 11;
         labels.add(new Label("§6Playing", left, y - 12));
         CycleButton<Stage.StageType> stageType = CycleButton.builder((Stage.StageType t) -> Component.literal(t.name().toLowerCase()))
                 .withValues(Stage.StageType.values())
@@ -80,10 +81,13 @@ public class ConfigScreen extends Screen {
         y += ROW_HEIGHT;
         toggle(left, y, "Head movement", c.headMovement, v -> c.headMovement = v,
                 "Off: the server never sees you turn your head while a song plays, only the stage position is sent");
-        toggle(right, y, "No NBT build", c.noNbt, v -> c.noNbt = v,
+        toggle(right, y, "Bossbar", c.useBossBar, v -> { c.useBossBar = v; ProgressDisplay.getInstance().syncDisplayMode(); },
+                "Shows song progress in a bossbar at the top of the screen instead of above the hotbar");
+        y += ROW_HEIGHT;
+        toggle(left, y, "No NBT build", c.noNbt, v -> c.noNbt = v,
                 "For servers that refuse items with NBT: the stage is built with plain blocks (the block under each noteblock sets its instrument) and every noteblock is tuned by clicking. Slower, and the stage holds fewer noteblocks");
 
-        y += ROW_HEIGHT + 14;
+        y += ROW_HEIGHT + 11;
         labels.add(new Label("§6Servers", left, y - 12));
         number(left, y, "Packets / second", c.maxPacketsPerSecond, 0, 100000, v -> c.maxPacketsPerSecond = v,
                 "Cautious mode for strict anti-cheats: each note costs about 2 packets, notes over the limit are skipped. 0 = no limit");

@@ -25,6 +25,7 @@ public class Stage {
 	public String serverIdentifier;
 	public BlockPos position;
 	public HashMap<Integer, BlockPos> noteblockPositions = new HashMap<>();
+	public HashSet<BlockPos> noteblockPosSet = new HashSet<>();
 
 	// Not used in survival-only mode
 	public LinkedList<BlockPos> requiredBreaks = new LinkedList<>();
@@ -79,6 +80,7 @@ public class Stage {
 		buildActions.clear();
 		reach = 6.0;
 		noteblockPositions.clear();
+		noteblockPosSet.clear();
 		missingNotes.clear();
 
 		// Add all required notes to missingNotes
@@ -141,6 +143,8 @@ public class Stage {
 				if (missingNotes.contains(noteId)) {
 					missingNotes.remove(noteId);
 					noteblockPositions.put(noteId, nbPos);
+
+					noteblockPosSet.add(nbPos);
 				}
 				else {
 					unusedNoteblockLocations.add(nbPos);
@@ -179,6 +183,8 @@ public class Stage {
 		for (int noteId : missingNotes) {
 			BlockPos bp = unusedNoteblockLocations.get(idx++);
 			noteblockPositions.put(noteId, bp);
+
+			noteblockPosSet.add(bp);
 		}
 
 		for (BlockPos bp : noteblockPositions.values()) { // Optional break locations
@@ -233,6 +239,7 @@ public class Stage {
 
 	public void checkSurvivalBuildStatus(Song song) throws NotEnoughInstrumentsException {
 		noteblockPositions.clear();
+		noteblockPosSet.clear();
 
 		Map<BlockPos, Integer>[] instrumentMap = loadSurvivalBlocks();
 
@@ -274,6 +281,8 @@ public class Stage {
 				int closestPitch = closest.getValue();
 				instrumentMap[instrumentId].remove(bp);
 				noteblockPositions.put(noteid, bp);
+
+				noteblockPosSet.add(bp);
 				int repetitions = (targetPitch - closestPitch + 25) % 25;
 				for (int i = 0; i < repetitions; i++) {
 					requiredClicks.add(bp);
@@ -386,6 +395,7 @@ public class Stage {
 
 	public void checkNoNbtBuildStatus(Song song) {
 		noteblockPositions.clear();
+		noteblockPosSet.clear();
 		missingNotes.clear();
 		requiredBreaks.clear();
 		buildActions.clear();
