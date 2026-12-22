@@ -22,7 +22,11 @@ public class MidiConverter {
 	public static final int SET_INSTRUMENT = 0xC0;
 	public static final int SET_TEMPO = 0x51;
 	public static final int NOTE_ON = 0x90;
-    public static final int NOTE_OFF = 0x80;
+	public static final int NOTE_OFF = 0x80;
+	public static final int CONTROL_CHANGE = 0xB0;
+	public static final int PITCH_BEND = 0xE0;
+	private static final long MAX_SUSTAIN_MS = 15_000L;
+	private static final long UNISON_DEDUP_MS = 5L;
 
 	public static Song getSongFromUrl(URL url) throws IOException, InvalidMidiDataException, URISyntaxException, NoSuchAlgorithmException, KeyManagementException {
 		Sequence sequence = MidiSystem.getSequence(DownloadUtils.DownloadToInputStream(url, 5*1024*1024));
@@ -47,124 +51,232 @@ public class MidiConverter {
 	}
     
 	public static Song getSong(Sequence sequence, String name) {
-		Song song  = new Song(name);
+		Song song = new Song(name);
 		com.github.hhhzzzsss.songplayer.song.RenderSettings.Stats stats = new com.github.hhhzzzsss.songplayer.song.RenderSettings.Stats();
 		boolean sustain = com.github.hhhzzzsss.songplayer.song.RenderSettings.sustain();
 		int sustainInterval = com.github.hhhzzzsss.songplayer.song.RenderSettings.sustainInterval();
-		
-		long tpq = sequence.getResolution();
-		
+		boolean octaveFolding = com.github.hhhzzzsss.songplayer.song.RenderSettings.octaveFolding();
+		boolean extendedDrums = com.github.hhhzzzsss.songplayer.song.RenderSettings.extendedDrums();
+		int transpose = com.github.hhhzzzsss.songplayer.song.RenderSettings.transpose;
+		boolean copper = com.github.hhhzzzsss.songplayer.playing.CopperSupport.isSupported();
+		boolean[] mutedChannels = new boolean[16];
+		Instrument[] forcedInstruments = new Instrument[16];
+		for (int ch = 0; ch < 16; ch++) {
+			mutedChannels[ch] = com.github.hhhzzzsss.songplayer.song.RenderSettings.channelMuted(ch);
+			forcedInstruments[ch] = com.github.hhhzzzsss.songplayer.song.RenderSettings.channelInstrument(ch);
+		}
+
+		float divType = sequence.getDivisionType();
+		double tpq = Math.max(1, sequence.getResolution());
+		boolean isPpq = divType == Sequence.PPQ;
+		double smpteMicrosPerTick = isPpq ? 0.0 : 1_000_000.0 / (divType * tpq);
+
 		ArrayList<MidiEvent> tempoEvents = new ArrayList<>();
-		for (Track track : sequence.getTracks()) {
-			for (int i = 0; i < track.size(); i++) {
-				MidiEvent event = track.get(i);
-				MidiMessage message = event.getMessage();
-				if (message instanceof MetaMessage) {
-					MetaMessage mm = (MetaMessage) message;
-					if (mm.getType() == SET_TEMPO) {
+		if (isPpq) {
+			for (Track track : sequence.getTracks()) {
+				for (int i = 0; i < track.size(); i++) {
+					MidiEvent event = track.get(i);
+					MidiMessage message = event.getMessage();
+					if (message instanceof MetaMessage mm && mm.getType() == SET_TEMPO) {
 						tempoEvents.add(event);
 					}
 				}
 			}
+			tempoEvents.sort((a, b) -> Long.compare(a.getTick(), b.getTick()));
 		}
-		
-		Collections.sort(tempoEvents, (a, b) -> Long.compare(a.getTick(), b.getTick()));
-		
-		for (Track track : sequence.getTracks()) {
 
-			long microTime = 0;
+		for (Track track : sequence.getTracks()) {
+			double microTime = 0.0;
 			int[] instrumentIds = new int[16];
-			// Notes being held: channel*128+pitch -> {start time in microseconds, noteId, velocity}
-			java.util.HashMap<Integer, long[]> held = new java.util.HashMap<>();
+			int[] channelVolume = new int[16];
+			int[] channelExpression = new int[16];
+			boolean[] pedalDown = new boolean[16];
+			int[] pitchBendSemis = new int[16];
+			double[] bendRange = new double[16];
+			int[] rpnMsb = new int[16];
+			int[] rpnLsb = new int[16];
+			java.util.Arrays.fill(channelVolume, 127);
+			java.util.Arrays.fill(channelExpression, 127);
+			java.util.Arrays.fill(bendRange, 2.0);
+			java.util.Arrays.fill(rpnMsb, 127);
+			java.util.Arrays.fill(rpnLsb, 127);
+
+			// Notes being held: channel*128+pitch -> {startMicros, noteId, velocity, releasedToPedal (0 or 1)}
+			HashMap<Integer, long[]> held = new HashMap<>();
 			int mpq = 500000;
 			int tempoEventIdx = 0;
 			long prevTick = 0;
-			
+
 			for (int i = 0; i < track.size(); i++) {
 				MidiEvent event = track.get(i);
 				MidiMessage message = event.getMessage();
-				
-				while (tempoEventIdx < tempoEvents.size() && event.getTick() > tempoEvents.get(tempoEventIdx).getTick()) {
-					long deltaTick = tempoEvents.get(tempoEventIdx).getTick() - prevTick;
-					prevTick = tempoEvents.get(tempoEventIdx).getTick();
-					microTime += (mpq/tpq) * deltaTick;
-					
-					MetaMessage mm = (MetaMessage) tempoEvents.get(tempoEventIdx).getMessage();
-					byte[] data = mm.getData();
-					int new_mpq = (data[2]&0xFF) | ((data[1]&0xFF)<<8) | ((data[0]&0xFF)<<16);
-					if (new_mpq != 0) mpq = new_mpq;
-					tempoEventIdx++;
+				long tick = event.getTick();
+
+				if (isPpq) {
+					while (tempoEventIdx < tempoEvents.size() && tick >= tempoEvents.get(tempoEventIdx).getTick()) {
+						long tempoTick = tempoEvents.get(tempoEventIdx).getTick();
+						long deltaTick = tempoTick - prevTick;
+						if (deltaTick > 0) {
+							microTime += ((double) mpq / tpq) * deltaTick;
+							prevTick = tempoTick;
+						}
+						MetaMessage mm = (MetaMessage) tempoEvents.get(tempoEventIdx).getMessage();
+						byte[] data = mm.getData();
+						if (data.length >= 3) {
+							int newMpq = (data[2] & 0xFF) | ((data[1] & 0xFF) << 8) | ((data[0] & 0xFF) << 16);
+							if (newMpq != 0) mpq = newMpq;
+						}
+						tempoEventIdx++;
+					}
 				}
-				
-				if (message instanceof ShortMessage) {
-					ShortMessage sm = (ShortMessage) message;
-					if (sm.getCommand() == SET_INSTRUMENT) {
-						instrumentIds[sm.getChannel()] = sm.getData1();
-					}
-					else if (sm.getCommand() == NOTE_ON && sm.getData2() > 0) {
-						int channel = sm.getChannel();
-						int pitch = sm.getData1();
-						int velocity = (sm.getData2() * 100) / 127; // Midi velocity goes from 0-127
-						long deltaTick = event.getTick() - prevTick;
-						prevTick = event.getTick();
-						microTime += (mpq/tpq) * deltaTick;
 
-						Note note = null;
-						if (com.github.hhhzzzsss.songplayer.song.RenderSettings.channelMuted(channel)) {
-							stats.muted++;
-						}
-						else if (com.github.hhhzzzsss.songplayer.song.RenderSettings.channelInstrument(channel) != null) {
-							// Instrument forced on this channel by the user
-							com.github.hhhzzzsss.songplayer.song.Instrument forced = com.github.hhhzzzsss.songplayer.song.RenderSettings.channelInstrument(channel);
-							int p = (channel == 9 ? pitch : pitch + com.github.hhhzzzsss.songplayer.song.RenderSettings.transpose) - forced.offset;
-							int folded = com.github.hhhzzzsss.songplayer.song.RenderSettings.foldIntoRange(p);
-							if (folded != p) stats.folded++;
-							note = new Note(folded + forced.instrumentId * 25, microTime / 1000L, velocity);
-						}
-						else if (channel == 9) {
-							note = getMidiPercussionNote(pitch, velocity, microTime);
-							if (note != null && !isStandardDrum(pitch)) stats.extraDrums++;
-						}
-						else {
-							int p = Math.max(0, Math.min(127, pitch + com.github.hhhzzzsss.songplayer.song.RenderSettings.transpose));
-							note = getMidiInstrumentNote(instrumentIds[channel], p, velocity, microTime);
-							if (note != null && getMidiInstrumentNote(instrumentIds[channel], p, velocity, microTime, false) == null) stats.folded++;
-						}
-						if (note != null) {
-							song.add(note);
-							if (channel != 9) held.put(channel * 128 + pitch, new long[]{microTime, note.noteId, velocity});
-						}
-						else if (!com.github.hhhzzzsss.songplayer.song.RenderSettings.channelMuted(channel)) {
-							stats.lost++;
-						}
+				if (message instanceof ShortMessage sm) {
+					int cmd = sm.getCommand();
+					int channel = sm.getChannel();
 
-						long time = microTime / 1000L;
-						if (time > song.length) {
-							song.length = time;
-						}
+					if (cmd == SET_INSTRUMENT) {
+						instrumentIds[channel] = sm.getData1();
 					}
-					else if (sm.getCommand() == NOTE_OFF || sm.getCommand() == NOTE_ON) { // note on with velocity 0 is a note off
-						long deltaTick = event.getTick() - prevTick;
-						prevTick = event.getTick();
-						microTime += (mpq/tpq) * deltaTick;
-						long[] h = held.remove(sm.getChannel() * 128 + sm.getData1());
-						if (sustain && h != null) {
-							// Noteblock sounds are short: replay a long note until it is released
-							int noteId = (int) h[1];
-							long natural = com.github.hhhzzzsss.songplayer.song.NoteLimiter.durationOf(noteId);
-							long interval = sustainInterval > 0 ? Math.max(50, sustainInterval) : Math.max(50, natural * 9 / 10);
-							long start = h[0] / 1000L;
-							long end = microTime / 1000L;
-							if (end - start > natural) {
-								for (long t = start + interval; t < end - 30; t += interval) {
-									song.add(new Note(noteId, t, (int) h[2]));
-									stats.sustain++;
+					else if (cmd == CONTROL_CHANGE) {
+						int cc = sm.getData1();
+						int val = sm.getData2();
+						if (cc == 7) {
+							channelVolume[channel] = val;
+						} else if (cc == 11) {
+							channelExpression[channel] = val;
+						} else if (cc == 64) {
+							// Sustain pedal
+							boolean down = val >= 64;
+							if (pedalDown[channel] && !down) {
+								long deltaTick = tick - prevTick;
+								if (deltaTick > 0) {
+									microTime += isPpq ? ((double) mpq / tpq) * deltaTick : smpteMicrosPerTick * deltaTick;
+									prevTick = tick;
+								}
+								long nowMs = Math.round(microTime / 1000.0);
+								var it = held.entrySet().iterator();
+								while (it.hasNext()) {
+									var entry = it.next();
+									if ((entry.getKey() >> 7) == channel && entry.getValue()[3] == 1) {
+										emitSustainRepeats(song, stats, sustain, sustainInterval, entry.getValue(), nowMs);
+										it.remove();
+									}
+								}
+								if (nowMs > song.length) song.length = nowMs;
+							}
+							pedalDown[channel] = down;
+						} else if (cc == 100) {
+							rpnLsb[channel] = val;
+						} else if (cc == 101) {
+							rpnMsb[channel] = val;
+						} else if (cc == 6 && rpnMsb[channel] == 0 && rpnLsb[channel] == 0) {
+							// RPN 0,0: Pitch Bend Sensitivity (MSB in semitones)
+							if (val > 0 && val <= 24) bendRange[channel] = val;
+						} else if (cc == 120 || cc == 123) {
+							// All Sound Off / All Notes Off
+							long deltaTick = tick - prevTick;
+							if (deltaTick > 0) {
+								microTime += isPpq ? ((double) mpq / tpq) * deltaTick : smpteMicrosPerTick * deltaTick;
+								prevTick = tick;
+							}
+							long nowMs = Math.round(microTime / 1000.0);
+							var it = held.entrySet().iterator();
+							while (it.hasNext()) {
+								var entry = it.next();
+								if ((entry.getKey() >> 7) == channel) {
+									emitSustainRepeats(song, stats, sustain, sustainInterval, entry.getValue(), nowMs);
+									it.remove();
 								}
 							}
 						}
-						long time = microTime / 1000L;
-						if (time > song.length) {
-							song.length = time;
+					}
+					else if (cmd == PITCH_BEND) {
+						int bend14 = (sm.getData1() & 0x7F) | ((sm.getData2() & 0x7F) << 7);
+						pitchBendSemis[channel] = (int) Math.round(((bend14 - 8192) / 8192.0) * bendRange[channel]);
+					}
+					else if (cmd == NOTE_ON && sm.getData2() > 0) {
+						int pitch = sm.getData1();
+						long deltaTick = tick - prevTick;
+						if (deltaTick > 0) {
+							microTime += isPpq ? ((double) mpq / tpq) * deltaTick : smpteMicrosPerTick * deltaTick;
+							prevTick = tick;
+						}
+						long microRounded = Math.round(microTime);
+						long timeMs = microRounded / 1000L;
+
+						// Respect MIDI channel volume (CC 7) and expression (CC 11)
+						if (channelVolume[channel] == 0 || channelExpression[channel] == 0) {
+							stats.muted++;
+							continue;
+						}
+						double volScale = (channelVolume[channel] / 127.0) * (channelExpression[channel] / 127.0);
+						int velocity = Math.max(1, (int) Math.round((sm.getData2() * 100.0 / 127.0) * volScale));
+
+						// If this pitch was already held, close out its previous hold before starting the new attack
+						if (channel != 9) {
+							long[] prevHeld = held.remove(channel * 128 + pitch);
+							if (prevHeld != null) {
+								emitSustainRepeats(song, stats, sustain, sustainInterval, prevHeld, timeMs);
+							}
+						}
+
+						Note note = null;
+						if (mutedChannels[channel]) {
+							stats.muted++;
+						}
+						else if (forcedInstruments[channel] != null) {
+							Instrument forced = forcedInstruments[channel];
+							int bentPitch = channel == 9 ? pitch : pitch + transpose + pitchBendSemis[channel];
+							int p = bentPitch - forced.offset;
+							int folded = com.github.hhhzzzsss.songplayer.song.RenderSettings.foldIntoRange(p);
+							if (folded != p) stats.folded++;
+							note = new Note(folded + forced.instrumentId * 25, timeMs, velocity);
+						}
+						else if (channel == 9) {
+							note = getMidiPercussionNote(pitch, velocity, microRounded, extendedDrums);
+							if (note != null && !isStandardDrum(pitch)) stats.extraDrums++;
+						}
+						else {
+							int p = Math.max(0, Math.min(127, pitch + transpose + pitchBendSemis[channel]));
+							note = getMidiInstrumentNoteExact(instrumentIds[channel], p, velocity, microRounded, copper);
+							if (note == null && octaveFolding) {
+								note = getMidiInstrumentNoteFolded(instrumentIds[channel], p, velocity, microRounded, copper);
+								if (note != null) stats.folded++;
+							}
+						}
+						if (note != null) {
+							song.add(note);
+							if (channel != 9 && sustain) {
+								held.put(channel * 128 + pitch, new long[]{microRounded, note.noteId, velocity, 0});
+							}
+						}
+						else if (!mutedChannels[channel]) {
+							stats.lost++;
+						}
+
+						if (timeMs > song.length) {
+							song.length = timeMs;
+						}
+					}
+					else if (cmd == NOTE_OFF || cmd == NOTE_ON) { // note on with velocity 0 is a note off
+						long deltaTick = tick - prevTick;
+						if (deltaTick > 0) {
+							microTime += isPpq ? ((double) mpq / tpq) * deltaTick : smpteMicrosPerTick * deltaTick;
+							prevTick = tick;
+						}
+						long timeMs = Math.round(microTime / 1000.0);
+						int key = channel * 128 + sm.getData1();
+						if (pedalDown[channel]) {
+							long[] h = held.get(key);
+							if (h != null) h[3] = 1; // kept alive by sustain pedal
+						} else {
+							long[] h = held.remove(key);
+							if (h != null) {
+								emitSustainRepeats(song, stats, sustain, sustainInterval, h, timeMs);
+							}
+						}
+						if (timeMs > song.length) {
+							song.length = timeMs;
 						}
 					}
 				}
@@ -172,21 +284,77 @@ public class MidiConverter {
 		}
 
 		song.sort();
+		deduplicateUnison(song);
 		com.github.hhhzzzsss.songplayer.song.RenderSettings.lastStats = stats;
 		song.renderStats = stats;
 
-		// Shift to beginning if delay is too long
+		// Shift to beginning if leading silence is too long
 		if (!song.notes.isEmpty()) {
-			long shift = song.notes.get(0).time - 1000;
-			if (song.notes.get(0).time > 1000) {
+			long firstTime = song.notes.get(0).time;
+			if (firstTime > 1000) {
+				long shift = firstTime - 1000;
 				for (Note note : song.notes) {
 					note.time -= shift;
 				}
+				song.length = Math.max(0L, song.length - shift);
 			}
-			song.length -= shift;
+			long lastNoteTime = song.notes.get(song.notes.size() - 1).time;
+			if (song.length < lastNoteTime + 500) {
+				song.length = lastNoteTime + 500;
+			}
 		}
-		
+
 		return song;
+	}
+
+	private static void emitSustainRepeats(Song song, com.github.hhhzzzsss.songplayer.song.RenderSettings.Stats stats,
+	                                       boolean sustain, int sustainInterval, long[] h, long endMs) {
+		if (!sustain || h == null) return;
+		int noteId = (int) h[1];
+		long natural = com.github.hhhzzzsss.songplayer.song.NoteLimiter.durationOf(noteId);
+		long interval = sustainInterval > 0 ? Math.max(50, sustainInterval) : Math.max(50, natural * 9 / 10);
+		long start = h[0] / 1000L;
+		long cappedEnd = Math.min(endMs, start + MAX_SUSTAIN_MS);
+		if (cappedEnd - start > natural) {
+			for (long t = start + interval; t < cappedEnd - 30; t += interval) {
+				song.add(new Note(noteId, t, (int) h[2], true));
+				stats.sustain++;
+			}
+		}
+	}
+
+	/** Merges exact unison hits on the same noteblock within a few ms (e.g. doubled tracks), keeping the louder real attack. */
+	private static void deduplicateUnison(Song song) {
+		ArrayList<Note> notes = song.notes;
+		int n = notes.size();
+		if (n <= 1) return;
+		long[] lastTime = new long[500];
+		int[] lastKeptIdx = new int[500];
+		java.util.Arrays.fill(lastTime, Long.MIN_VALUE / 2);
+		java.util.Arrays.fill(lastKeptIdx, -1);
+		ArrayList<Note> deduped = new ArrayList<>(n);
+		for (int i = 0; i < n; i++) {
+			Note cur = notes.get(i);
+			int id = cur.noteId;
+			if (id >= 0 && id < 500 && cur.time - lastTime[id] <= UNISON_DEDUP_MS && lastKeptIdx[id] >= 0) {
+				Note prev = deduped.get(lastKeptIdx[id]);
+				if (!cur.isSustain && prev.isSustain) {
+					prev.isSustain = false;
+				}
+				if (cur.velocity > prev.velocity) {
+					prev.velocity = cur.velocity;
+				}
+				continue;
+			}
+			if (id >= 0 && id < 500) {
+				lastTime[id] = cur.time;
+				lastKeptIdx[id] = deduped.size();
+			}
+			deduped.add(cur);
+		}
+		if (deduped.size() < n) {
+			song.notes = deduped;
+		}
 	}
 
 	public static Note getMidiInstrumentNote(int midiInstrument, int midiPitch, int velocity, long microTime) {
@@ -195,33 +363,38 @@ public class MidiConverter {
 
 	/** @param fold when the pitch is out of the range of every instrument, move it by octaves until one can play it */
 	public static Note getMidiInstrumentNote(int midiInstrument, int midiPitch, int velocity, long microTime, boolean fold) {
-		Note note = getMidiInstrumentNoteExact(midiInstrument, midiPitch, velocity, microTime);
+		boolean copper = com.github.hhhzzzsss.songplayer.playing.CopperSupport.isSupported();
+		Note note = getMidiInstrumentNoteExact(midiInstrument, midiPitch, velocity, microTime, copper);
 		if (note != null || !fold) return note;
+		return getMidiInstrumentNoteFolded(midiInstrument, midiPitch, velocity, microTime, copper);
+	}
+
+	private static Note getMidiInstrumentNoteFolded(int midiInstrument, int midiPitch, int velocity, long microTime, boolean copper) {
 		// An instrument that has no noteblock equivalent (sound effects mostly): play it as a piano
 		if (!instrumentMap.containsKey(midiInstrument)) midiInstrument = 0;
+		Note note;
 		for (int octaves = 1; octaves <= 6; octaves++) {
 			int up = midiPitch + 12 * octaves;
 			int down = midiPitch - 12 * octaves;
 			if (midiPitch < 64) { // low notes go up first
-				if (up <= 127 && (note = getMidiInstrumentNoteExact(midiInstrument, up, velocity, microTime)) != null) return note;
-				if (down >= 0 && (note = getMidiInstrumentNoteExact(midiInstrument, down, velocity, microTime)) != null) return note;
+				if (up <= 127 && (note = getMidiInstrumentNoteExact(midiInstrument, up, velocity, microTime, copper)) != null) return note;
+				if (down >= 0 && (note = getMidiInstrumentNoteExact(midiInstrument, down, velocity, microTime, copper)) != null) return note;
 			} else {
-				if (down >= 0 && (note = getMidiInstrumentNoteExact(midiInstrument, down, velocity, microTime)) != null) return note;
-				if (up <= 127 && (note = getMidiInstrumentNoteExact(midiInstrument, up, velocity, microTime)) != null) return note;
+				if (down >= 0 && (note = getMidiInstrumentNoteExact(midiInstrument, down, velocity, microTime, copper)) != null) return note;
+				if (up <= 127 && (note = getMidiInstrumentNoteExact(midiInstrument, up, velocity, microTime, copper)) != null) return note;
 			}
 		}
 		return null;
 	}
 
-	private static Note getMidiInstrumentNoteExact(int midiInstrument, int midiPitch, int velocity, long microTime) {
+	private static Note getMidiInstrumentNoteExact(int midiInstrument, int midiPitch, int velocity, long microTime, boolean copper) {
 		if (midiPitch < 0 || midiPitch > 127) return null;
-		com.github.hhhzzzsss.songplayer.song.Instrument instrument = null;
-		com.github.hhhzzzsss.songplayer.song.Instrument[] instrumentList = instrumentMap.get(midiInstrument);
+		Instrument instrument = null;
+		Instrument[] instrumentList = instrumentMap.get(midiInstrument);
 		if (instrumentList != null) {
-			boolean copper = com.github.hhhzzzsss.songplayer.playing.CopperSupport.isSupported();
-			for (com.github.hhhzzzsss.songplayer.song.Instrument candidateInstrument : instrumentList) {
+			for (Instrument candidateInstrument : instrumentList) {
 				if (!copper && candidateInstrument.instrumentId >= 16) continue;
-				if (midiPitch >= candidateInstrument.offset && midiPitch <= candidateInstrument.offset+24) {
+				if (midiPitch >= candidateInstrument.offset && midiPitch <= candidateInstrument.offset + 24) {
 					instrument = candidateInstrument;
 					break;
 				}
@@ -232,8 +405,8 @@ public class MidiConverter {
 			return null;
 		}
 
-		int pitch = midiPitch-instrument.offset;
-		int noteId = pitch + instrument.instrumentId*25;
+		int pitch = midiPitch - instrument.offset;
+		int noteId = pitch + instrument.instrumentId * 25;
 		long time = microTime / 1000L;
 
 		return new Note(noteId, time, velocity);
@@ -244,7 +417,11 @@ public class MidiConverter {
 	}
 
 	public static Note getMidiPercussionNote(int midiPitch, int velocity, long microTime) {
-		if (!percussionMap.containsKey(midiPitch) && com.github.hhhzzzsss.songplayer.song.RenderSettings.extendedDrums()) {
+		return getMidiPercussionNote(midiPitch, velocity, microTime, com.github.hhhzzzsss.songplayer.song.RenderSettings.extendedDrums());
+	}
+
+	private static Note getMidiPercussionNote(int midiPitch, int velocity, long microTime, boolean extendedDrums) {
+		if (!percussionMap.containsKey(midiPitch) && extendedDrums) {
 			Integer noteId = extendedPercussion(midiPitch);
 			if (noteId != null) return new Note(noteId, microTime / 1000L, velocity);
 		}

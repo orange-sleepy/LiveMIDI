@@ -4,6 +4,7 @@ import net.minecraft.network.chat.TextComponent;
 
 import com.github.hhhzzzsss.songplayer.item.SongItemCreatorThread;
 import com.github.hhhzzzsss.songplayer.item.SongItemUtils;
+import com.github.hhhzzzsss.songplayer.playing.ProgressDisplay;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
 import com.github.hhhzzzsss.songplayer.playing.Stage;
 import com.github.hhhzzzsss.songplayer.song.Note;
@@ -39,6 +40,8 @@ public class CommandProcessor {
 		commands.add(new helpCommand());
 		commands.add(new setPrefixCommand());
 		commands.add(new playCommand());
+		commands.add(new pauseCommand());
+		commands.add(new resumeCommand());
 		commands.add(new stopCommand());
 		commands.add(new skipCommand());
 		commands.add(new gotoCommand());
@@ -255,6 +258,49 @@ public class CommandProcessor {
 		}
 	}
 
+	private static class pauseCommand extends Command {
+		public String getName() {
+			return "pause";
+		}
+		public String[] getSyntax() {
+			return new String[0];
+		}
+		public String getDescription() {
+			return "Pauses the current song, or resumes it if already paused";
+		}
+		public boolean processCommand(String args) {
+			if (args.length() == 0) {
+				SongHandler.getInstance().togglePause();
+				return true;
+			} else {
+				return false;
+			}
+		}
+	}
+
+	private static class resumeCommand extends Command {
+		public String getName() {
+			return "resume";
+		}
+		public String[] getAliases() {
+			return new String[]{"unpause"};
+		}
+		public String[] getSyntax() {
+			return new String[0];
+		}
+		public String getDescription() {
+			return "Resumes the current paused song";
+		}
+		public boolean processCommand(String args) {
+			if (args.length() == 0) {
+				SongHandler.getInstance().resumeSong();
+				return true;
+			} else {
+				return false;
+			}
+		}
+	}
+
 	private static class stopCommand extends Command {
 		public String getName() {
 			return "stop";
@@ -305,7 +351,10 @@ public class CommandProcessor {
 				return true;
 			}
 			if (args.length() == 0) {
+				String skippedName = SongHandler.getInstance().currentSong.name;
 				SongHandler.getInstance().currentSong = null;
+				SongHandler.getInstance().userPaused = false;
+				Util.showChatMessage("§6Skipped §3" + skippedName);
 				return true;
 			}
 			else {
@@ -319,21 +368,36 @@ public class CommandProcessor {
 			return "goto";
 		}
 		public String[] getSyntax() {
-			return new String[]{"<mm:ss>"};
+			return new String[]{"<mm:ss | seconds | +offset | -offset>"};
 		}
 		public String getDescription() {
-			return "Goes to a specific time in the song";
+			return "Goes to a specific time in the song (e.g. 1:30, 90, +15, -10)";
 		}
 		public boolean processCommand(String args) {
-			if (SongHandler.getInstance().currentSong == null) {
+			Song song = SongHandler.getInstance().currentSong;
+			if (song == null) {
 				Util.showChatMessage("§6No song is currently playing");
 				return true;
 			}
+			if (com.github.hhhzzzsss.songplayer.playing.LiveMidi.isLiveSong(song)) {
+				Util.showChatMessage("§cCannot seek during live MIDI");
+				return true;
+			}
 
-			if (args.length() > 0) {
+			String trimmed = args.trim();
+			if (!trimmed.isEmpty()) {
 				try {
-					long time = Util.parseTime(args);
-					SongHandler.getInstance().currentSong.setTime(time);
+					long time;
+					if (trimmed.startsWith("+") || trimmed.startsWith("-")) {
+						long delta = Util.parseTime(trimmed.substring(1));
+						long base = Math.min(song.time, song.length);
+						time = trimmed.startsWith("-") ? base - delta : base + delta;
+					} else {
+						time = Util.parseTime(trimmed);
+					}
+					time = Math.max(0L, Math.min(song.length, time));
+					song.setTime(time);
+					SongHandler.getInstance().refreshProgressDisplay();
 					Util.showChatMessage("§6Set song time to §3" + Util.formatTime(time));
 					return true;
 				} catch (IOException e) {
@@ -397,7 +461,8 @@ public class CommandProcessor {
 				Song currentSong = SongHandler.getInstance().currentSong;
 				long currentTime = Math.min(currentSong.time, currentSong.length);
 				long totalTime = currentSong.length;
-				Util.showChatMessage(String.format("§6Currently playing %s §3(%s/%s)", currentSong.name, Util.formatTime(currentTime), Util.formatTime(totalTime)));
+				String stateLabel = SongHandler.getInstance().userPaused ? "§eCurrently paused" : "§6Currently playing";
+				Util.showChatMessage(String.format("%s §3%s §3(%s/%s)", stateLabel, currentSong.name, Util.formatTime(currentTime), Util.formatTime(totalTime)));
 				return true;
 			}
 			else {
@@ -1576,6 +1641,8 @@ public class CommandProcessor {
 						() -> c.showFakePlayer ? 1 : 0, v -> c.showFakePlayer = v == 1, null),
 				new Setting("Playing", "flightNoclip", "fly through blocks while a song plays", true, 0, 1,
 						() -> c.flightNoclip ? 1 : 0, v -> c.flightNoclip = v == 1, null),
+				new Setting("Playing", "bossBar", "show song progress in a bossbar instead of the action bar", true, 0, 1,
+						() -> c.useBossBar ? 1 : 0, v -> { c.useBossBar = v == 1; ProgressDisplay.getInstance().syncDisplayMode(); }, null),
 				new Setting("Servers", "noNbt", "build with plain items and tune by clicking, for servers that block NBT items", true, 0, 1,
 						() -> c.noNbt ? 1 : 0, v -> c.noNbt = v == 1, null),
 				new Setting("Servers", "packetLimit", "max packets per second for strict anti-cheats, 0 = off", false, 0, 100000,
@@ -1586,6 +1653,7 @@ public class CommandProcessor {
 		private static Setting find(String name) {
 			String n = name.toLowerCase(Locale.ROOT);
 			if (n.equals("limit")) n = "soundlimit"; // old name
+			if (n.equals("usebossbar")) n = "bossbar";
 			for (Setting st : settings()) if (st.name().toLowerCase(Locale.ROOT).equals(n)) return st;
 			return null;
 		}
