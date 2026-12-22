@@ -3,6 +3,7 @@ package com.github.hhhzzzsss.songplayer;
 import com.github.hhhzzzsss.songplayer.conversion.MidiConverter;
 import com.github.hhhzzzsss.songplayer.gui.ConfigScreen;
 import com.github.hhhzzzsss.songplayer.playing.NoNbtBlocks;
+import com.github.hhhzzzsss.songplayer.playing.NoteBlockNotes;
 import com.github.hhhzzzsss.songplayer.playing.ProgressDisplay;
 import com.github.hhhzzzsss.songplayer.playing.SongHandler;
 import com.github.hhhzzzsss.songplayer.playing.Stage;
@@ -311,10 +312,8 @@ public final class CiSmokeTest {
 		check(st != null && !st.noteblockPositions.isEmpty(), "Stage has no noteblocks after no-NBT build");
 		for (Map.Entry<Integer, BlockPos> e : st.noteblockPositions.entrySet()) {
 			BlockPos bp = e.getValue();
-			int expectedInst = e.getKey() / 25;
-			check(SongPlayer.MC.level.getBlockState(bp).is(Blocks.NOTE_BLOCK), "Missing noteblock in no-NBT build at " + bp);
-			int underInst = NoNbtBlocks.instrumentId(SongPlayer.MC.level.getBlockState(bp.below()));
-			check(underInst == expectedInst, "Wrong base block under no-NBT noteblock: expected inst " + expectedInst + ", got " + underInst);
+			int actualId = NoteBlockNotes.getNoteId(SongPlayer.MC.level.getBlockState(bp));
+			check(actualId == e.getKey(), "Wrong no-NBT noteblock at " + bp + ": expected noteId " + e.getKey() + ", got " + actualId);
 		}
 		System.out.println("LIVEMIDI_AUTO no-NBT build OK (" + st.noteblockPositions.size() + " noteblocks verified)");
 		runCmd("stop");
