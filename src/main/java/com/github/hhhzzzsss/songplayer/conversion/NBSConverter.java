@@ -154,17 +154,25 @@ public class NBSConverter {
                 note.key -= 12;
             }
 
-            byte layerVolume = 100;
-            if (nbsLayers.size() > note.layer) {
-                layerVolume = nbsLayers.get(note.layer).volume;
+            int layerVolume = 100;
+            if (note.layer >= 0 && nbsLayers.size() > note.layer) {
+                NBSLayer layer = nbsLayers.get(note.layer);
+                if (layer.lock == 1) continue; // locked/muted layer
+                layerVolume = layer.volume & 0xFF;
             }
+            if (layerVolume == 0) continue;
+            int noteVel = note.velocity & 0xFF;
+            int velocity = Math.min(100, (layerVolume * noteVel) / 100);
 
-            int pitch = note.key-33;
-            int noteId = pitch + instrument.instrumentId*25;
-            song.add(new Note(noteId, getMilliTime(note.tick, tempo), layerVolume));
+            int pitch = note.key - 33;
+            int noteId = pitch + instrument.instrumentId * 25;
+            song.add(new Note(noteId, getMilliTime(note.tick, tempo), velocity));
         }
 
-        song.length = song.get(song.size()-1).time + 50;
+        song.sort();
+        if (!song.notes.isEmpty()) {
+            song.length = song.get(song.size() - 1).time + 50;
+        }
 
         return song;
     }
@@ -180,6 +188,7 @@ public class NBSConverter {
     }
 
     private static long getMilliTime(int tick, int tempo) {
-        return 100000L * tick / tempo;
+        if (tempo <= 0) return 0;
+        return Math.round(100000.0 * tick / tempo);
     }
 }
