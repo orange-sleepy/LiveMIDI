@@ -18,6 +18,49 @@ import java.util.stream.Stream;
  */
 public class SongSearch {
     private static final String[] EXTENSIONS = {".mid", ".midi", ".nbs", ".txt"};
+    private static final long CACHE_TTL_MS = 5000L;
+    private static Path cachedDir = null;
+    private static long cachedAt = 0L;
+    private static List<IndexedSong> cachedEntries = List.of();
+
+    private record IndexedSong(Path path, String relativeName, String normBase, String normRelNoExt) {}
+
+    private static synchronized List<IndexedSong> scanSongs(Path songDir) {
+        long now = System.currentTimeMillis();
+        if (songDir.equals(cachedDir) && now - cachedAt < CACHE_TTL_MS) {
+            return cachedEntries;
+        }
+        List<IndexedSong> all = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(songDir, 8)) {
+            for (Path p : (Iterable<Path>) walk::iterator) {
+                if (!Files.isRegularFile(p)) continue;
+                String fileName = p.getFileName().toString();
+                String lower = fileName.toLowerCase(Locale.ROOT);
+                String ext = null;
+                for (String e : EXTENSIONS) if (lower.endsWith(e)) { ext = e; break; }
+                if (ext == null) continue;
+                String relative = songDir.relativize(p).toString().replace('\\', '/');
+                String baseName = fileName.substring(0, fileName.length() - ext.length());
+                String normBase = normalize(baseName);
+                String normRel = normalize(relative.substring(0, relative.length() - ext.length()));
+                all.add(new IndexedSong(p, relative, normBase, normRel));
+            }
+        } catch (IOException e) {
+            return List.of();
+        }
+        // Keep the copy closest to the root when duplicates exist across folders
+        all.sort(Comparator.<IndexedSong>comparingInt(c -> c.relativeName.split("/").length).thenComparing(c -> c.relativeName.length()));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<IndexedSong> unique = new ArrayList<>();
+        for (IndexedSong c : all) {
+            if (seen.add(c.normBase)) unique.add(c);
+        }
+        unique.sort(Comparator.comparing(c -> c.normRelNoExt));
+        cachedDir = songDir;
+        cachedAt = now;
+        cachedEntries = unique;
+        return unique;
+    }
 
     public static class Candidate {
         public final Path path;
@@ -64,27 +107,12 @@ public class SongSearch {
     }
 
     public static List<Candidate> listAll(Path songDir) {
-        List<Candidate> all = new ArrayList<>();
-        try (Stream<Path> walk = Files.walk(songDir, 8)) {
-            for (Path p : (Iterable<Path>) walk::iterator) {
-                if (!Files.isRegularFile(p)) continue;
-                String lower = p.getFileName().toString().toLowerCase(Locale.ROOT);
-                boolean ok = false;
-                for (String e : EXTENSIONS) if (lower.endsWith(e)) ok = true;
-                if (ok) all.add(new Candidate(p, songDir.relativize(p).toString().replace('\\', '/'), 0));
-            }
-        } catch (IOException e) {
-            return List.of();
+        List<IndexedSong> entries = scanSongs(songDir);
+        List<Candidate> result = new ArrayList<>(entries.size());
+        for (IndexedSong e : entries) {
+            result.add(new Candidate(e.path(), e.relativeName(), 0));
         }
-        all.sort(Comparator.<Candidate>comparingInt(c -> c.relativeName.split("/").length).thenComparing(c -> c.relativeName.length()));
-        java.util.Set<String> seen = new java.util.HashSet<>();
-        List<Candidate> unique = new ArrayList<>();
-        for (Candidate c : all) {
-            String base = c.relativeName.substring(c.relativeName.lastIndexOf('/') + 1);
-            if (seen.add(normalize(base))) unique.add(c);
-        }
-        unique.sort(Comparator.comparing(c -> normalize(c.relativeName)));
-        return unique;
+        return result;
     }
 
     /** Every song matching the query, best first (one entry per song even if it exists in several folders). */
@@ -93,35 +121,14 @@ public class SongSearch {
         if (normQuery.isEmpty()) return List.of();
         String[] tokens = normQuery.split(" ");
 
-        List<Candidate> all = new ArrayList<>();
-        try (Stream<Path> walk = Files.walk(songDir, 8)) {
-            for (Path p : (Iterable<Path>) walk::iterator) {
-                if (!Files.isRegularFile(p)) continue;
-                String fileName = p.getFileName().toString();
-                String lower = fileName.toLowerCase(Locale.ROOT);
-                String ext = null;
-                for (String e : EXTENSIONS) if (lower.endsWith(e)) ext = e;
-                if (ext == null) continue;
-                String relative = songDir.relativize(p).toString().replace('\\', '/');
-                String baseName = fileName.substring(0, fileName.length() - ext.length());
-                int score = score(normQuery, tokens, normalize(baseName), normalize(relative.substring(0, relative.length() - ext.length())));
-                if (score > 0) all.add(new Candidate(p, relative, score));
-            }
-        } catch (IOException e) {
-            return List.of();
+        List<IndexedSong> entries = scanSongs(songDir);
+        List<Candidate> matches = new ArrayList<>();
+        for (IndexedSong e : entries) {
+            int s = score(normQuery, tokens, e.normBase(), e.normRelNoExt());
+            if (s > 0) matches.add(new Candidate(e.path(), e.relativeName(), s));
         }
-
-        // The same song often exists in several folders: keep the one closest to the root
-        all.sort(Comparator.<Candidate>comparingInt(c -> c.relativeName.split("/").length).thenComparing(c -> c.relativeName.length()));
-        java.util.Set<String> seen = new java.util.HashSet<>();
-        List<Candidate> unique = new ArrayList<>();
-        for (Candidate c : all) {
-            String base = c.relativeName.substring(c.relativeName.lastIndexOf('/') + 1);
-            if (seen.add(normalize(base))) unique.add(c);
-        }
-
-        unique.sort(Comparator.<Candidate>comparingInt(c -> -c.score).thenComparing(c -> c.relativeName.length()));
-        return unique.size() > limit ? new ArrayList<>(unique.subList(0, limit)) : unique;
+        matches.sort(Comparator.<Candidate>comparingInt(c -> -c.score).thenComparing(c -> c.relativeName.length()));
+        return matches.size() > limit ? new ArrayList<>(matches.subList(0, limit)) : matches;
     }
 
     private static int score(String normQuery, String[] tokens, String name, String path) {
