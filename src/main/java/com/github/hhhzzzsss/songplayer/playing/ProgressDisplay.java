@@ -99,6 +99,11 @@ public class ProgressDisplay {
         }
     }
 
+    public boolean isBossBarVisible() {
+        Map<UUID, LerpingBossEvent> events = getBossEvents();
+        return events != null && events.containsKey(BOSSBAR_ID);
+    }
+
     public void removeBossBar() {
         Map<UUID, LerpingBossEvent> events = getBossEvents();
         if (events != null) {
