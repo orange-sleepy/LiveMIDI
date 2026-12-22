@@ -105,22 +105,27 @@ public class Util {
     }
 
     public static Pattern timePattern = Pattern.compile("(?:(\\d+):)?(\\d+):(\\d+)");
+    private static final Pattern secondsPattern = Pattern.compile("(\\d+(?:\\.\\d+)?)s?");
     public static long parseTime(String timeStr) throws IOException {
-        Matcher matcher = timePattern.matcher(timeStr);
+        String s = timeStr.trim();
+        Matcher matcher = timePattern.matcher(s);
         if (matcher.matches()) {
             long time = 0;
             String hourString = matcher.group(1);
             String minuteString = matcher.group(2);
             String secondString = matcher.group(3);
             if (hourString != null) {
-                time += Integer.parseInt(hourString) * 60 * 60 * 1000;
+                time += Long.parseLong(hourString) * 60L * 60L * 1000L;
             }
-            time += Integer.parseInt(minuteString) * 60 * 1000;
-            time += Double.parseDouble(secondString) * 1000.0;
+            time += Long.parseLong(minuteString) * 60L * 1000L;
+            time += Math.round(Double.parseDouble(secondString) * 1000.0);
             return time;
-        } else {
-            throw new IOException("Invalid time pattern");
         }
+        Matcher secMatcher = secondsPattern.matcher(s);
+        if (secMatcher.matches()) {
+            return Math.round(Double.parseDouble(secMatcher.group(1)) * 1000.0);
+        }
+        throw new IOException("Invalid time pattern");
     }
 
     // Command Suggestions

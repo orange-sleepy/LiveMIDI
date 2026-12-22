@@ -19,6 +19,7 @@ public class Config {
     public String creativeCommand = "gamemode creative";
     public String survivalCommand = "gamemode survival";
     public boolean showFakePlayer = false;
+    public boolean useBossBar = false;
     public boolean loopPlaylists = false;
     public boolean shufflePlaylists = false;
     public Stage.StageType stageType = Stage.StageType.DEFAULT;
