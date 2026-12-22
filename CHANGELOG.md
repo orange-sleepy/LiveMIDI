@@ -1,3 +1,5 @@
-- New "No NBT build" setting, for servers that don't allow items with NBT. The stage is built with normal blocks and every noteblock is tuned by clicking it
-- New "Head movement" setting. Turn it off so the server doesn't see you turn your head while a song plays
-- $settings <name> turns a setting on or off
+- New `$pause` and `$resume` commands (`$pause` toggles pause/resume; `$goto` also works while paused)
+- New "Bossbar" display setting (`$settings bossBar` / config screen) to show song progress in a bossbar instead of the action bar
+- Improved simultaneous note limiter: stops dropping notes below the limit, thins spammed notes evenly instead of cutting passages, and prioritizes melody, bass, and drums over sustain repeats
+- Improved MIDI engine & playback: sustain pedal (CC 64), per-channel volume/expression (CC 7/11), multi-track tempo handling, per-frame noteblock deduplication, and faster seeking
+- Fixed an infinite break/place loop during auto-cleanup when restoring blocks with non-default block states
