@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
@@ -53,6 +54,10 @@ public class SongHandler {
     public HashMap<BlockPos, BlockState> originalBlocks = new HashMap<>();
     public boolean building = false;
     public boolean cleaningUp = false;
+    public boolean userPaused = false;
+    private static final long STALE_NOTE_MS = 250L;
+    private final ArrayList<Note> dueNotesScratch = new ArrayList<>(64);
+    private final HashSet<BlockPos> playedThisFrame = new HashSet<>(64);
     public boolean dirty = false;
 
     public boolean wasFlying = false;
@@ -145,7 +150,7 @@ public class SongHandler {
             if (!Config.getConfig().showFakePlayer && fakePlayer != null) {
                 removeFakePlayer();
             }
-            if (fakePlayer != null) {
+            if (tick && fakePlayer != null) {
                 fakePlayer.getInventory().replaceWith(SongPlayer.MC.player.getInventory());
             }
 
@@ -351,6 +356,7 @@ public class SongHandler {
         }
         dirty = true;
         currentSong = song;
+        userPaused = false;
         building = true;
         if (!Config.getConfig().survivalOnly) setCreativeIfNeeded();
         if (Config.getConfig().doAnnouncement) {
@@ -530,7 +536,8 @@ public class SongHandler {
                 playlistText.append(Component.literal(" | Shuffled").withStyle(ChatFormatting.GOLD));
             }
         }
-        ProgressDisplay.getInstance().setText(buildText, playlistText);
+        float progress = total > 0 ? (float) done / (float) total : 1.0f;
+        ProgressDisplay.getInstance().setText(buildText, playlistText, progress, BossEvent.BossBarColor.YELLOW);
     }
 
     // Runs every frame
@@ -577,6 +584,14 @@ public class SongHandler {
             }
         }
 
+        if (userPaused) {
+            currentSong.pause();
+            if (LiveMidi.isLiveSong(currentSong)) {
+                LiveMidi.discardPending();
+            }
+            return;
+        }
+
         currentSong.play();
 
         boolean somethingPlayed = false;
@@ -590,11 +605,28 @@ public class SongHandler {
             });
             somethingPlayed = played[0];
         }
+        int velocityThreshold = Config.getConfig().velocityThreshold;
+        long staleCutoff = currentSong.time - STALE_NOTE_MS;
+        dueNotesScratch.clear();
         while (currentSong.reachedNextNote()) {
             Note note = currentSong.getNextNote();
-            if (note.velocity >= Config.getConfig().velocityThreshold) {
+            if (note.velocity < velocityThreshold) continue;
+            if (note.time < staleCutoff) continue;
+            dueNotesScratch.add(note);
+        }
+        if (!dueNotesScratch.isEmpty()) {
+            if (dueNotesScratch.size() > 1 && Config.getConfig().maxPacketsPerSecond > 0) {
+                dueNotesScratch.sort((a, b) -> {
+                    int s = Boolean.compare(a.isSustain, b.isSustain);
+                    if (s != 0) return s;
+                    return Integer.compare(b.velocity, a.velocity);
+                });
+            }
+            playedThisFrame.clear();
+            for (int i = 0; i < dueNotesScratch.size(); i++) {
+                Note note = dueNotesScratch.get(i);
                 BlockPos bp = stage.noteblockPositions.get(note.noteId);
-                if (bp != null && allowNotePackets()) {
+                if (bp != null && playedThisFrame.add(bp) && allowNotePackets()) {
                     attackBlock(bp);
                     somethingPlayed = true;
                 }
@@ -607,25 +639,92 @@ public class SongHandler {
         if (currentSong.finished()) {
             Util.showChatMessage("§6Done playing §3" + currentSong.name);
             currentSong = null;
+            userPaused = false;
+        }
+    }
+
+    public void togglePause() {
+        if (currentSong == null) {
+            Util.showChatMessage("§6No song is currently playing");
+            return;
+        }
+        if (userPaused) {
+            resumeSong();
+        } else {
+            pauseSong();
+        }
+    }
+
+    public void pauseSong() {
+        if (currentSong == null) {
+            Util.showChatMessage("§6No song is currently playing");
+            return;
+        }
+        userPaused = true;
+        currentSong.pause();
+        if (LiveMidi.isLiveSong(currentSong)) {
+            LiveMidi.discardPending();
+            Util.showChatMessage("§6Paused §3" + currentSong.name);
+        } else {
+            long t = Math.min(currentSong.time, currentSong.length);
+            Util.showChatMessage("§6Paused §3" + currentSong.name + " §6at §3" + Util.formatTime(t));
+        }
+        refreshProgressDisplay();
+    }
+
+    public void resumeSong() {
+        if (currentSong == null) {
+            Util.showChatMessage("§6No song is currently playing");
+            return;
+        }
+        if (!userPaused) {
+            Util.showChatMessage("§6Song is not paused");
+            return;
+        }
+        userPaused = false;
+        if (!building && SongPlayer.MC.gameMode != null && SongPlayer.MC.gameMode.getPlayerMode() == GameType.SURVIVAL) {
+            currentSong.play();
+        }
+        if (LiveMidi.isLiveSong(currentSong)) {
+            Util.showChatMessage("§6Resumed §3" + currentSong.name);
+        } else {
+            long t = Math.min(currentSong.time, currentSong.length);
+            Util.showChatMessage("§6Resumed §3" + currentSong.name + " §6at §3" + Util.formatTime(t));
+        }
+        refreshProgressDisplay();
+    }
+
+    public void refreshProgressDisplay() {
+        if (currentSong == null) return;
+        if (building) {
+            setBuildProgressDisplay();
+        } else {
+            setPlayProgressDisplay();
         }
     }
     private void setPlayProgressDisplay() {
         if (LiveMidi.isLiveSong(currentSong)) {
             MutableComponent liveText = Component.empty()
-                    .append(Component.literal("Live: ").withStyle(ChatFormatting.GOLD))
+                    .append(Component.literal(userPaused ? "Live (Paused): " : "Live: ").withStyle(userPaused ? ChatFormatting.YELLOW : ChatFormatting.GOLD))
                     .append(Component.literal(currentSong.name.replaceFirst("^Live MIDI: ", "")).withStyle(ChatFormatting.BLUE))
                     .append(Component.literal(" | ").withStyle(ChatFormatting.GOLD))
                     .append(Component.literal(LiveMidi.notesReceived + " notes").withStyle(ChatFormatting.DARK_AQUA));
             if (LiveMidi.notesMissing > 0) {
                 liveText.append(Component.literal(" (" + LiveMidi.notesMissing + " out of range)").withStyle(ChatFormatting.RED));
             }
-            ProgressDisplay.getInstance().setText(liveText, Component.empty());
+            if (LiveMidi.isRecording()) {
+                liveText.append(Component.literal(" [REC]").withStyle(ChatFormatting.RED));
+            }
+            BossEvent.BossBarColor color = userPaused ? BossEvent.BossBarColor.YELLOW
+                    : (LiveMidi.isRecording() ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PINK);
+            ProgressDisplay.getInstance().setText(liveText, Component.empty(), userPaused ? 0.0f : 1.0f, color);
             return;
         }
         long currentTime = Math.min(currentSong.time, currentSong.length);
         long totalTime = currentSong.length;
+        float progress = totalTime > 0 ? (float) currentTime / (float) totalTime : 0.0f;
         MutableComponent songText = Component.empty()
-                .append(Component.literal("Now playing: ").withStyle(ChatFormatting.GOLD))
+                .append(Component.literal(userPaused ? "Paused: " : "Now playing: ").withStyle(userPaused ? ChatFormatting.YELLOW : ChatFormatting.GOLD))
                 .append(Component.literal(currentSong.name).withStyle(ChatFormatting.BLUE))
                 .append(Component.literal(" | ").withStyle(ChatFormatting.GOLD))
                 .append(Component.literal(String.format("%s/%s", Util.formatTime(currentTime), Util.formatTime(totalTime))).withStyle(ChatFormatting.DARK_AQUA));
@@ -649,7 +748,8 @@ public class SongHandler {
                 playlistText.append(Component.literal(" | Shuffled").withStyle(ChatFormatting.GOLD));
             }
         }
-        ProgressDisplay.getInstance().setText(songText, playlistText);
+        BossEvent.BossBarColor color = userPaused ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.BLUE;
+        ProgressDisplay.getInstance().setText(songText, playlistText, progress, color);
     }
 
     // Runs every tick
@@ -856,10 +956,12 @@ public class SongHandler {
         }
     }
     private void setCleanupProgressDisplay() {
+        int done = cleanupTotalBlocksToPlace - cleanupPlaceList.size();
+        float progress = cleanupTotalBlocksToPlace > 0 ? (float) done / (float) cleanupTotalBlocksToPlace : 1.0f;
         MutableComponent buildText = Component.empty()
                 .append(Component.literal("Rebuilding original blocks | " ).withStyle(ChatFormatting.GOLD))
-                .append(Component.literal((cleanupTotalBlocksToPlace - cleanupPlaceList.size()) + "/" + cleanupTotalBlocksToPlace).withStyle(ChatFormatting.DARK_AQUA));
-        ProgressDisplay.getInstance().setText(buildText, Component.empty());
+                .append(Component.literal(done + "/" + cleanupTotalBlocksToPlace).withStyle(ChatFormatting.DARK_AQUA));
+        ProgressDisplay.getInstance().setText(buildText, Component.empty(), progress, BossEvent.BossBarColor.GREEN);
     }
 
     // Resets all internal states like currentSong, and songQueue, which stops all actions
@@ -873,6 +975,8 @@ public class SongHandler {
         removeFakePlayer();
         cleaningUp = false;
         dirty = false;
+        userPaused = false;
+        ProgressDisplay.getInstance().clear();
     }
     public void restoreStateAndReset() {
         restoreStateAndReset(true);
@@ -903,6 +1007,7 @@ public class SongHandler {
         songQueue.clear();
         stage = null;
         buildSlot = -1;
+        userPaused = false;
         startCleanup();
     }
 
@@ -919,6 +1024,8 @@ public class SongHandler {
         currentSong = null;
         currentPlaylist = null;
         songQueue.clear();
+        userPaused = false;
+        ProgressDisplay.getInstance().clear();
     }
 
     // Create stage if it doesn't exist and move the player to it

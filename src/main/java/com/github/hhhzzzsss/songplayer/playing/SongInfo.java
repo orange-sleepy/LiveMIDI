@@ -78,7 +78,7 @@ public class SongInfo {
             peakAfter = 0;
         }
         List<Note> kept = notes;
-        int peakBefore = limiterApplied ? -1 : NoteLimiter.peak(notes, threshold);
+        int peakBefore = limiterApplied ? song.peakBeforeLimiter : NoteLimiter.peak(notes, threshold);
 
         // Noteblocks needed and instruments used
         boolean[] needed = new boolean[500];
@@ -107,13 +107,13 @@ public class SongInfo {
                 + (removed > 0 ? " §6(§3" + (total - removed) + " §6played)" : ""));
         Util.showChatMessage("§6Noteblocks needed: §3" + noteblocks + " §6| Notes per second: avg §3"
                 + String.format("%.1f", average) + " §6, max §3" + busiest);
-        if (!limiterApplied) {
+        if (peakBefore >= 0) {
             Util.showChatMessage("§6Sounds at the same time: peak §3" + peakBefore
                     + (max > 0 ? " §6(limit §3" + max + "§6)" : " §6(no limit)"));
         }
         if (max > 0) {
             if (removed > 0) {
-                Util.showChatMessage("§6Spammed notes skipped by the limit: §c" + removed
+                Util.showChatMessage("§6Excess notes reduced by limit: §c" + removed
                         + " §6(§c" + String.format("%.1f", 100.0 * removed / Math.max(1, total)) + "%§6)"
                         + (peakAfter > 0 ? " §6| peak after: §3" + peakAfter : ""));
             } else {
