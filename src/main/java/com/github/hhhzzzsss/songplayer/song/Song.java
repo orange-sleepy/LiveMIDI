@@ -10,7 +10,8 @@ public class Song {
 	public boolean[] requiredNotes = new boolean[500];
 	public boolean looping = false;
 	public boolean paused = true;
-	public long startTime = 0; // Start time in millis since unix epoch
+	public long startTime = 0; // Start time in millis (kept for compatibility)
+	private long startTimeNanos = 0; // Monotonic start time in nanoseconds
 	public long length = 0; // Milliseconds in the song
 	public long time = 0; // Time since start of song
 	public long loopPosition = 0; // Milliseconds into the song to start looping
@@ -18,18 +19,19 @@ public class Song {
 	public int currentLoop = 0; // Number of loops so far
 	public int originalNoteCount = -1; // Notes before the simultaneous notes limit was applied (-1 if not applied yet)
 	public int notesRemovedByLimiter = 0;
+	public int peakBeforeLimiter = -1;
 	public RenderSettings.Stats renderStats = null; // how the conversion went (MIDI only)
 	public String sourceLocation = null; // url the song was downloaded from, to load it again with replay
 	public java.nio.file.Path sourcePath = null; // file the song was loaded from, to load it again with replay
-	
+
 	public Song(String name) {
 		this.name = name;
 	}
-	
+
 	public Note get(int i) {
 		return notes.get(i);
 	}
-	
+
 	public void add(Note e) {
 		notes.add(e);
 		requiredNotes[e.noteId] = true;
@@ -45,6 +47,7 @@ public class Song {
 	public void play() {
 		if (paused) {
 			paused = false;
+			startTimeNanos = System.nanoTime() - time * 1_000_000L;
 			startTime = System.currentTimeMillis() - time;
 		}
 	}
@@ -54,9 +57,9 @@ public class Song {
 	 */
 	public void pause() {
 		if (!paused) {
-			paused = true;
 			// Recalculates time so that the song will continue playing after the exact point it was paused
 			advanceTime();
+			paused = true;
 		}
 	}
 
@@ -67,16 +70,16 @@ public class Song {
 	}
 
 	public void setTime(long t) {
-		time = t;
+		time = Math.max(0L, t);
+		startTimeNanos = System.nanoTime() - time * 1_000_000L;
 		startTime = System.currentTimeMillis() - time;
-		position = 0;
-		while (position < notes.size() && notes.get(position).time < t) {
-			position++;
-		}
+		position = findFirstNoteAtOrAfter(time);
 	}
 
 	public void advanceTime() {
-		time = System.currentTimeMillis() - startTime;
+		if (!paused) {
+			time = (System.nanoTime() - startTimeNanos) / 1_000_000L;
+		}
 	}
 
 	public boolean reachedNextNote() {
@@ -112,13 +115,26 @@ public class Song {
 	}
 
 	private void loop() {
-		position = 0;
-		startTime += length - loopPosition;
-		time -= length - loopPosition;
-		while (position < notes.size() && notes.get(position).time < loopPosition) {
-			position++;
-		}
+		long span = Math.max(1L, length - loopPosition);
+		startTimeNanos += span * 1_000_000L;
+		startTime += span;
+		time -= span;
+		position = findFirstNoteAtOrAfter(loopPosition);
 		currentLoop++;
+	}
+
+	private int findFirstNoteAtOrAfter(long targetTime) {
+		int lo = 0;
+		int hi = notes.size();
+		while (lo < hi) {
+			int mid = (lo + hi) >>> 1;
+			if (notes.get(mid).time < targetTime) {
+				lo = mid + 1;
+			} else {
+				hi = mid;
+			}
+		}
+		return lo;
 	}
 
 	private boolean shouldLoop() {
